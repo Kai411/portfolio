@@ -19,14 +19,10 @@ npm run dev      # local dev server
 npm run build    # production build in dist/
 ```
 
-## Replace the placeholders
+## Content
 
-Everything still to fill in is marked `data-placeholder` in `index.html` or `placeholder: true` in `src/projects.js`.
-
-- **Projects:** edit `src/projects.js`. Put screenshots (16:10, e.g. 1280x800) in `public/projects/` and set `placeholder: false` so the label disappears.
-- **Portrait:** replace `public/portrait-placeholder.svg` with a photo. It gets dithered automatically.
-- **About text, stack, city and time zone:** in `index.html`.
-- **Contact:** set the `Email Kai`, GitHub and LinkedIn links in the contact section.
+- **Projects:** `src/projects.js`. Screenshots (16:10 works best) live in `public/projects/`. Add a `url` to show the Project details button.
+- **Still placeholders** (marked `data-placeholder` in `index.html`): the portrait (`public/portrait-placeholder.svg`, any photo gets dithered automatically) and the email, GitHub and LinkedIn links in the contact section.
 
 ## Motion
 

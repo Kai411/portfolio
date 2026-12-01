@@ -19,6 +19,7 @@ export function initShowcase(root, projects, { reduced = false, scramble = null 
   const details = root.querySelector('[data-details]');
   const fields = Object.fromEntries([...root.querySelectorAll('[data-field]')].map((el) => [el.dataset.field, el]));
   const link = root.querySelector('[data-field-link]');
+  const stackList = root.querySelector('[data-field-stack]');
   const n = projects.length;
 
   counterTotal.textContent = pad(n);
@@ -29,7 +30,7 @@ export function initShowcase(root, projects, { reduced = false, scramble = null 
     card.setAttribute('aria-roledescription', 'slide');
     card.setAttribute('aria-label', `${p.name}, ${i + 1} of ${n}`);
     card.innerHTML = `
-      <img src="${p.image}" alt="${p.placeholder ? 'Placeholder screenshot' : `${p.name} screenshot`}" width="1280" height="800" draggable="false">
+      <img src="${p.image}" alt="${p.alt || `${p.name} screenshot`}" width="1600" height="1000" draggable="false">
       <canvas aria-hidden="true"></canvas>
       ${p.placeholder ? '<span class="tag card-tag">Placeholder</span>' : ''}
     `;
@@ -101,15 +102,19 @@ export function initShowcase(root, projects, { reduced = false, scramble = null 
     const update = () => {
       fields.category.textContent = p.category;
       fields.desc.textContent = p.desc;
-      fields.role.textContent = p.role;
+      fields.type.textContent = p.type;
       fields.year.textContent = p.year;
-      fields.where.textContent = p.where;
+      stackList.replaceChildren(...p.stack.map((t) => {
+        const li = document.createElement('li');
+        li.className = 'tag';
+        li.textContent = t;
+        return li;
+      }));
       if (p.url) {
         link.href = p.url;
-        link.removeAttribute('aria-disabled');
+        link.hidden = false;
       } else {
-        link.href = '#work';
-        link.setAttribute('aria-disabled', 'true');
+        link.hidden = true;
       }
     };
     if (reduced) return update();
