@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kai, web developer</title>
+  <meta name="description" content="Kai builds web apps from the database up: interface, architecture and data, designed as one thing.">
+  <meta name="theme-color" content="#F5F6F2">
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="./src/styles.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="#top" aria-label="Kai, home">
+        <span class="brand-mark" aria-hidden="true"><span class="brand-body d12"></span><span class="brand-cap d4"></span></span>
+        <span class="brand-name">Kai</span>
+      </a>
+      <nav class="nav" aria-label="Main">
+        <a href="#work">Work</a>
+        <a href="#services">Services</a>
+        <a href="#about">About</a>
+        <a class="btn btn-primary btn-sm" href="#contact">Start a project</a>
+      </nav>
+    </div>
+  </header>
+
+  <div id="smooth-wrapper">
+    <div id="smooth-content">
+      <main id="main">
+
+        <!-- HERO -->
+        <section id="top" class="hero">
+          <div class="container hero-inner">
+            <div class="hero-floor wire" aria-hidden="true"></div>
+
+            <figure class="hero-figure">
+              <canvas class="db-canvas" role="img" aria-label="A database drawn as a dithered pixel cylinder"></canvas>
+              <svg class="reg reg-a" aria-hidden="true" width="18" height="18" viewBox="0 0 18 18"><path d="M1 6V1h5M12 1h5v5M17 12v5h-5M6 17H1v-5"/></svg>
+              <svg class="reg reg-b" aria-hidden="true" width="18" height="18" viewBox="0 0 18 18"><path d="M1 6V1h5M12 1h5v5M17 12v5h-5M6 17H1v-5"/></svg>
+              <figcaption class="fig-label small">fig. 01<br>kai.db</figcaption>
+            </figure>
+
+            <div class="hero-meta small" data-hero-fade>
+              <span class="ink">Web developer</span>
+              <span>Web apps, web design,</span>
+              <span>architecture, databases</span>
+              <span class="hero-place" data-placeholder>[City], [time zone]</span>
+            </div>
+
+            <div class="hero-copy" data-hero-fade>
+              <p>I build web apps from the database up: interface, architecture and data, designed as one thing.</p>
+              <div class="actions">
+                <a class="btn btn-primary" href="#work">See the work</a>
+                <a class="btn btn-ghost" href="#contact">Say hello</a>
+              </div>
+            </div>
+
+            <h1 class="wordmark"><span class="wordmark-mask"><span class="wordmark-text">Kai</span></span><span class="sr-only">, web developer</span></h1>
+          </div>
+        </section>
+
+        <!-- INTRO -->
+        <section class="intro section-white">
+          <div class="container intro-inner">
+            <p class="lead" data-lines>Most web products break where design, code and data meet. I work across all three, so nothing gets lost in the handoff.</p>
+            <p class="small intro-aside" data-placeholder>[Optional second line in your own words: who you usually work with, or the kind of problem you like best.]</p>
+          </div>
+        </section>
+
+        <!-- WORK SHOWCASE -->
+        <section id="work" class="showcase" aria-roledescription="carousel" aria-label="Selected work">
+          <div class="container showcase-top">
+            <div class="showcase-heading">
+              <h2 class="h-sm" data-scramble>Selected work</h2>
+              <a class="small link" href="#work" data-placeholder>View all work</a>
+            </div>
+            <span class="counter" aria-hidden="true"><span data-counter-current>01</span> — <span data-counter-total>04</span></span>
+          </div>
+
+          <div class="stage" tabindex="0" aria-describedby="stage-hint">
+            <p class="stage-title" aria-live="polite" data-stage-title>Project one</p>
+            <div class="track" data-track></div>
+            <div class="stage-controls container">
+              <div class="stage-buttons">
+                <button class="navbtn" type="button" data-prev aria-label="Previous project"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M13 3L6 10l7 7"/></svg></button>
+                <button class="navbtn" type="button" data-next aria-label="Next project"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M7 3l7 7-7 7"/></svg></button>
+              </div>
+              <p id="stage-hint" class="small">Drag, swipe or use the arrow keys. Enter opens the project.</p>
+            </div>
+          </div>
+
+          <div class="container details" data-details>
+            <div class="details-main">
+              <span class="details-category" data-field="category"></span>
+              <p class="details-desc" data-field="desc"></p>
+              <a class="btn btn-primary" data-field-link href="#work">Project details</a>
+            </div>
+            <dl class="details-facts">
+              <div><dt class="small">What I did</dt><dd data-field="role"></dd></div>
+              <div><dt class="small" data-field="where"></dt><dd class="tnum" data-field="year"></dd></div>
+            </dl>
+          </div>
+
+          <noscript>
+            <div class="container small">Turn on JavaScript to browse the work.</div>
+          </noscript>
+        </section>
+
+        <!-- SERVICES -->
+        <section id="services" class="section-white">
+          <div class="container section-pad">
+            <h2 class="h2" data-scramble>What I do</h2>
+            <div class="services">
+              <div class="service" data-rise>
+                <div class="svc-icon d14" aria-hidden="true"></div>
+                <h3>Web apps</h3>
+                <p class="small">Products people sign in to and use every day.</p>
+              </div>
+              <div class="service" data-rise>
+                <div class="svc-icon svc-round d8" aria-hidden="true"></div>
+                <h3>Web design</h3>
+                <p class="small">Interfaces that are clear first and memorable second.</p>
+              </div>
+              <div class="service" data-rise>
+                <div class="svc-icon svc-grid" aria-hidden="true"><i class="d14"></i><i class="d4"></i><i class="d4"></i><i class="d14"></i></div>
+                <h3>Architecture</h3>
+                <p class="small">Systems planned to grow without a rewrite.</p>
+              </div>
+              <div class="service" data-rise>
+                <div class="svc-icon svc-db" aria-hidden="true"><i class="d12"></i><b class="d4"></b></div>
+                <h3>Databases</h3>
+                <p class="small">Schemas and queries that stay fast as data grows.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ABOUT -->
+        <section id="about">
+          <div class="container section-pad about">
+            <figure class="portrait">
+              <img src="./portrait-placeholder.svg" alt="" width="440" height="550" data-dither-img>
+              <figcaption class="tag portrait-tag" data-placeholder>Portrait stand-in</figcaption>
+            </figure>
+            <div class="about-copy">
+              <h2 class="h2" data-scramble>About</h2>
+              <p data-placeholder>[Two or three sentences in your own voice: where you’re based, how long you’ve been building for the web, and the kind of work you want more of.]</p>
+              <div class="stack">
+                <span class="small">Stack</span>
+                <ul class="tags" data-placeholder>
+                  <li class="tag">[Language]</li>
+                  <li class="tag">[Framework]</li>
+                  <li class="tag">[Database]</li>
+                  <li class="tag">[Cloud]</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- CONTACT -->
+        <section id="contact" class="contact">
+          <div class="container contact-inner">
+            <h2 class="contact-title" data-lines-rise>Got something to build?</h2>
+            <p>Tell me what it is and when you need it. I’ll reply with how I’d approach it.</p>
+            <div class="actions">
+              <!-- Placeholder: replace with mailto:you@example.com -->
+              <a class="btn btn-white" href="#contact" data-placeholder>Email Kai</a>
+              <a class="link-inverse" href="#contact" data-placeholder>GitHub</a>
+              <a class="link-inverse" href="#contact" data-placeholder>LinkedIn</a>
+            </div>
+          </div>
+          <div class="horizon" aria-hidden="true">
+            <i class="h2b"></i><i class="h4b"></i><i class="h8b"></i><i class="h12b"></i>
+          </div>
+        </section>
+      </main>
+
+      <footer class="site-footer">
+        <div class="container footer-inner small">
+          <span class="ink">Kai, web developer</span>
+          <span>Designed and built by Kai, <span data-year>2026</span></span>
+        </div>
+      </footer>
+    </div>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,174 @@
+import { gsap } from 'gsap';
+import { Draggable } from 'gsap/Draggable';
+import { DitherImage } from './dither.js';
+
+gsap.registerPlugin(Draggable);
+
+const pad = (n) => String(n).padStart(2, '0');
+
+/**
+ * Curved work carousel. The centre card faces the viewer and shows the real screenshot;
+ * cards beside it turn away into the curve and fall back to dithered pixels.
+ */
+export function initShowcase(root, projects, { reduced = false, scramble = null } = {}) {
+  const stage = root.querySelector('.stage');
+  const track = root.querySelector('[data-track]');
+  const title = root.querySelector('[data-stage-title]');
+  const counterCurrent = root.querySelector('[data-counter-current]');
+  const counterTotal = root.querySelector('[data-counter-total]');
+  const details = root.querySelector('[data-details]');
+  const fields = Object.fromEntries([...root.querySelectorAll('[data-field]')].map((el) => [el.dataset.field, el]));
+  const link = root.querySelector('[data-field-link]');
+  const n = projects.length;
+
+  counterTotal.textContent = pad(n);
+
+  const cards = projects.map((p, i) => {
+    const card = document.createElement('article');
+    card.className = 'card';
+    card.setAttribute('aria-roledescription', 'slide');
+    card.setAttribute('aria-label', `${p.name}, ${i + 1} of ${n}`);
+    card.innerHTML = `
+      <img src="${p.image}" alt="${p.placeholder ? 'Placeholder screenshot' : `${p.name} screenshot`}" width="1280" height="800" draggable="false">
+      <canvas aria-hidden="true"></canvas>
+      ${p.placeholder ? '<span class="tag card-tag">Placeholder</span>' : ''}
+    `;
+    track.appendChild(card);
+    const img = card.querySelector('img');
+    const canvas = card.querySelector('canvas');
+    img.style.position = 'absolute';
+    img.style.zIndex = '1';
+    const dither = new DitherImage(img, canvas, { cell: 3 });
+    return { card, dither };
+  });
+
+  const state = { pos: 0 };
+  let current = -1;
+
+  function wrap(o) {
+    // shortest signed distance on the loop
+    let d = ((o % n) + n) % n;
+    if (d > n / 2) d -= n;
+    return d;
+  }
+
+  function spreadPx() {
+    const cw = cards[0] ? cards[0].card.offsetWidth : 600;
+    return Math.min(cw * 1.12, stage.clientWidth * 0.56);
+  }
+
+  function layout() {
+    const spread = spreadPx();
+    cards.forEach(({ card, dither }, i) => {
+      const o = wrap(i - state.pos);
+      const a = Math.abs(o);
+      const s = Math.sign(o) || 1;
+      let x, rot, scale, opacity;
+      if (a <= 1) {
+        x = o * spread;
+        rot = -o * 42;
+        scale = 1 - a * 0.08;
+        opacity = 1;
+      } else {
+        x = s * (spread + (a - 1) * spread * 0.45);
+        rot = -s * 42;
+        scale = 0.92;
+        opacity = Math.max(0, 1 - (a - 1) * 2.5);
+      }
+      gsap.set(card, {
+        x,
+        z: -Math.min(a, 1.5) * 160,
+        rotationY: rot,
+        scale,
+        opacity,
+        zIndex: Math.round(10 - a * 3),
+        transformOrigin: o < 0 ? '100% 50%' : o > 0 ? '0% 50%' : '50% 50%',
+        pointerEvents: a < 0.5 ? 'auto' : 'none',
+      });
+      dither.render(Math.max(0, 1 - a * 1.4));
+    });
+
+    const idx = ((Math.round(state.pos) % n) + n) % n;
+    if (idx !== current) select(idx);
+  }
+
+  function select(idx) {
+    current = idx;
+    const p = projects[idx];
+    counterCurrent.textContent = pad(idx + 1);
+    if (scramble && !reduced) scramble(title, p.name);
+    else title.textContent = p.name;
+    const update = () => {
+      fields.category.textContent = p.category;
+      fields.desc.textContent = p.desc;
+      fields.role.textContent = p.role;
+      fields.year.textContent = p.year;
+      fields.where.textContent = p.where;
+      if (p.url) {
+        link.href = p.url;
+        link.removeAttribute('aria-disabled');
+      } else {
+        link.href = '#work';
+        link.setAttribute('aria-disabled', 'true');
+      }
+    };
+    if (reduced) return update();
+    gsap.timeline()
+      .to(details, { opacity: 0, y: 8, duration: 0.15, ease: 'power1.in' })
+      .add(update)
+      .to(details, { opacity: 1, y: 0, duration: 0.35, ease: 'power2.out' });
+  }
+
+  function goTo(target) {
+    gsap.to(state, {
+      pos: target,
+      duration: reduced ? 0 : 0.9,
+      ease: 'power3.inOut',
+      overwrite: true,
+      onUpdate: layout,
+    });
+  }
+
+  root.querySelector('[data-next]').addEventListener('click', () => goTo(Math.round(state.pos) + 1));
+  root.querySelector('[data-prev]').addEventListener('click', () => goTo(Math.round(state.pos) - 1));
+
+  stage.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight') { e.preventDefault(); goTo(Math.round(state.pos) + 1); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); goTo(Math.round(state.pos) - 1); }
+    else if (e.key === 'Enter' && e.target === stage) {
+      const p = projects[current];
+      if (p.url) window.open(p.url, '_blank', 'noopener');
+    }
+  });
+
+  // Drag / swipe: a hidden proxy element translates pointer movement into carousel position.
+  const proxy = document.createElement('div');
+  let startPos = 0;
+  Draggable.create(proxy, {
+    type: 'x',
+    trigger: stage,
+    minimumMovement: 6,
+    allowNativeTouchScrolling: true,
+    dragClickables: false,
+    onPress() {
+      gsap.killTweensOf(state);
+      startPos = state.pos;
+      gsap.set(proxy, { x: 0 });
+      this.update();
+    },
+    onDrag() {
+      const spread = spreadPx();
+      state.pos = startPos - this.x / spread;
+      layout();
+    },
+    onRelease() {
+      if (!this.isDragging) return;
+      const v = this.getDirection('start') === 'left' ? 0.35 : this.getDirection('start') === 'right' ? -0.35 : 0;
+      goTo(Math.round(state.pos + v));
+    },
+  });
+
+  window.addEventListener('resize', layout);
+  layout();
+  return { layout };
+}
