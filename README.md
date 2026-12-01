@@ -22,7 +22,8 @@ npm run build    # production build in dist/
 ## Content
 
 - **Projects:** `src/projects.js`. Screenshots (16:10 works best) live in `public/projects/`. Add a `url` to show the Project details button.
-- **Still placeholders** (marked `data-placeholder` in `index.html`): the portrait (`public/portrait-placeholder.svg`, any photo gets dithered automatically) (GitHub is hidden for now; add it next to LinkedIn in the contact section).
+- **Portrait:** `public/portrait.webp` (4:5). Any photo gets dithered automatically as it scrolls in.
+- **Contact:** email and LinkedIn are in the contact section. GitHub is hidden for now; add it next to LinkedIn.
 
 ## Motion
 

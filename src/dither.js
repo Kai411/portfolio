@@ -165,6 +165,14 @@ export class DitherImage {
       const r = data[i * 4], g = data[i * 4 + 1], b = data[i * 4 + 2];
       this.luma[i] = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
     }
+    // auto-levels: stretch the tonal range so dark or flat photos still dither with detail
+    const sorted = Float32Array.from(this.luma).sort();
+    const lo = sorted[Math.floor(sorted.length * 0.02)];
+    const hi = sorted[Math.floor(sorted.length * 0.98)];
+    const span = Math.max(0.05, hi - lo);
+    for (let i = 0; i < this.luma.length; i++) {
+      this.luma[i] = Math.min(1, Math.max(0, (this.luma[i] - lo) / span));
+    }
     this.cols = cols;
     this.rows = rows;
     this.w = w;
