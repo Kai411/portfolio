@@ -112,6 +112,8 @@ export function initShowcase(root, projects, { reduced = false, scramble = null 
       }));
       if (p.url) {
         link.href = p.url;
+        link.target = '_blank';
+        link.rel = 'noopener';
         link.hidden = false;
       } else {
         link.hidden = true;

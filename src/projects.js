@@ -36,4 +36,15 @@ export const projects = [
     alt: 'TCGo marketplace listing trading cards with prices and conditions',
     url: '',
   },
+  {
+    name: 'Journey in Bloom',
+    category: 'Wedding e-invitation with guest dashboard',
+    desc: 'An invitation told in four GSAP chapters as a plant grows into bloom, run from a dashboard for RSVPs, guest pax, table seating and event-day check-in, at zero operating cost.',
+    type: 'E-invitation',
+    year: '2026',
+    stack: ['Vanilla JS', 'GSAP', 'Turso', 'Netlify', 'Google Drive'],
+    image: './projects/e-invitation.webp',
+    alt: 'Arched floral invitation card reading A Journey in Bloom above a hand-drawn countryside chapel',
+    url: 'https://ryan-crystal-invitation.netlify.app/',
+  },
 ];
