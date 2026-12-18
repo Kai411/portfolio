@@ -5,6 +5,7 @@ import { SplitText } from 'gsap/SplitText';
 import { ScrambleTextPlugin } from 'gsap/ScrambleTextPlugin';
 import { DitherDatabase, DitherImage } from './dither.js';
 import { initShowcase } from './showcase.js';
+import { initAsciiTiles } from './ascii.js';
 import { projects } from './projects.js';
 
 gsap.registerPlugin(ScrollTrigger, ScrollSmoother, SplitText, ScrambleTextPlugin);
@@ -65,6 +66,9 @@ const db = new DitherDatabase(dbCanvas);
 
 // ---------- Showcase ----------
 initShowcase(document.querySelector('#work'), projects, { reduced, scramble });
+
+// ---------- Services: animated ASCII scenes ----------
+initAsciiTiles(document.querySelector('#services'), { reduced });
 
 // ---------- About portrait develops from dither ----------
 const portraitImg = document.querySelector('[data-dither-img]');
