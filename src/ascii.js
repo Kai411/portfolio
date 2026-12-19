@@ -4,10 +4,12 @@
 // ramp and a colour from a four-step palette. One rAF loop drives every visible tile.
 
 const RAMP = ' .:-~+=ox08%@';
-const EXTRA = '|/\\_,*o()';
+const EXTRA = '|/\\_,*o()XVvl';
 const GLYPHS = RAMP + EXTRA;
-const COLORS = ['#2A3B50', '#4346E8', '#8E90FF', '#F5F6F2']; // dim, accent, pale, paper
+const COLORS = ['#2A3B50', '#4346E8', '#8E90FF', '#F5F6F2', '#8E90FF']; // dim, accent, pale, paper (scenes may bring their own)
 const FPS = 30;
+// cells per unit of u and v for the tile being drawn, so per-cell patterns stay one glyph wide
+const G = { x: 60, y: 50 };
 
 // ---------- noise ----------
 function hash(x, y) {
@@ -35,7 +37,7 @@ function wind(x, t, energy) {
 
 // Faint drifting specks, like dust or pollen carried on the air.
 function air(u, v, t, energy) {
-  const n = hash(Math.floor((u - t * 0.08 * energy) * 38), Math.floor((v + Math.sin(u * 3 + t) * 0.01) * 30));
+  const n = hash(Math.floor((u - t * 0.08 * energy) * G.x * 0.6), Math.floor((v + Math.sin(u * 3 + t) * 0.01) * G.y * 0.6));
   return n > 0.965 ? 0.08 + (n - 0.965) * 4 : 0;
 }
 
@@ -47,65 +49,97 @@ function air(u, v, t, energy) {
 
 const lean = (s) => (s > 0.22 ? '/' : s < -0.22 ? '\\' : '|');
 
-// Web apps: two trees in the wind. Trunks bend, canopies ripple, gusts flip leaves pale.
-const TREES = [
-  { x: 0.4, ground: 0.6, top: 0.08, r: 0.19, lobes: [[0, -0.1, 0.9], [-0.55, 0.4, 0.75], [0.55, 0.35, 0.78], [-0.15, 0.8, 0.72], [0.4, 0.85, 0.6]] },
-  { x: 0.93, ground: 0.6, top: 0.3, r: 0.11, lobes: [[0, 0, 1], [-0.6, 0.5, 0.7], [0.5, 0.55, 0.7]] },
+// Web apps: a cherry tree in bloom. Dense blossom clusters sway in the wind,
+// petals let go and drift down past the trunk, and the night sky twinkles.
+const BLOOM = [
+  [0, 0.25, 0.17], [-0.2, 0.28, 0.15], [0.2, 0.27, 0.15], [-0.33, 0.37, 0.11], [0.34, 0.36, 0.11],
+  [-0.12, 0.4, 0.13], [0.14, 0.41, 0.13], [-0.07, 0.18, 0.12], [0.1, 0.19, 0.11],
 ];
-function trees(u, v, t, e, aspect, out) {
-  out.b = air(u, v, t, e);
-  for (const tr of TREES) {
-    const tx = tr.x * aspect;
-    const height = tr.ground - tr.top;
-    const yh = clamp01((tr.ground - v) / height); // 0 at the roots, 1 at the crown
-    const w = wind(tx, t, e);
-    const sway = w * 0.075 + Math.sin(t * 1.9 + tr.x * 5) * 0.006 * e;
-    const bend = (y) => sway * Math.pow(y, 1.7);
-    const px = u - tx - bend(yh);
-    const slope = (bend(yh + 0.02) - bend(yh)) / (0.02 * height) * 1.0;
-
-    // trunk and two limbs
-    const trunkTop = 0.55;
-    const tw = 0.013 * (1.3 - yh);
-    if (v <= tr.ground && yh < trunkTop && Math.abs(px) < Math.max(tw, 0.009)) {
-      out.b = 0.5; out.g = lean(slope); out.hl = false;
+const PETAL_GLYPHS = 'vVxo,';
+function sakura(u, v, t, e, aspect, out) {
+  const cx = aspect * 0.5;
+  // night sky: scattered stars that twinkle
+  const col = Math.floor(u * G.x), row = Math.floor(v * G.y);
+  const hs = hash(col, row + 401);
+  if (hs > 0.975) {
+    const tw = Math.pow(Math.max(0, Math.sin(t * (1.5 + hs * 3) + hs * 40)), 6);
+    out.b = 0.15 + tw * 0.85; out.g = tw > 0.6 ? '+' : '.'; out.c = tw > 0.4 ? 3 : 0;
+  }
+  const w = wind(cx, t, e);
+  const sway = w * 0.018;
+  // trunk with root flare, drawn in thin vertical strokes
+  const base = 0.76;
+  if (v > 0.45 && v < base) {
+    const k = (v - 0.45) / (base - 0.45);
+    const half = 0.035 + 0.02 * k + Math.pow(k, 6) * 0.06;
+    const lean = (1 - k) * sway;
+    const x = u - cx - lean + Math.sin(v * 9) * 0.008;
+    if (Math.abs(x) < half) {
+      const seam = hash(Math.floor((x + half) * G.x), Math.floor(v * 4)) > 0.75;
+      out.b = seam ? 0.2 : 0.6; out.g = seam ? ':' : (hash(col, row) > 0.5 ? '|' : 'l'); out.c = 4;
     }
-    const limbY = tr.ground - height * 0.42;
-    if (v < limbY && yh < 0.78) {
-      const k = (limbY - v) * 0.85;
-      if (Math.abs(px - k) < 0.009 || Math.abs(px + k) < 0.009) {
-        out.b = 0.45; out.g = Math.abs(px - k) < 0.009 ? lean(slope + 1) : lean(slope - 1); out.hl = false;
+  }
+  // limbs reaching up into the canopy (visible through gaps in the blossom)
+  if (v > 0.24 && v < 0.5) {
+    const x = u - cx - sway * 0.5;
+    for (const dir of [-1, 1, -0.35, 0.4]) {
+      const bx = dir * (0.5 - v) * 0.9;
+      if (Math.abs(x - bx) < 0.9 / G.x) { out.b = 0.5; out.g = dir < 0 ? '\\' : '/'; out.c = 4; }
+    }
+  }
+  // canopy
+  let d = 1e9;
+  const px = u - cx;
+  for (const [ox, oy, r] of BLOOM) {
+    const yh = clamp01((0.5 - oy) / 0.45);
+    const lx = px - ox * aspect - sway * (0.5 + yh), ly = v - oy;
+    d = Math.min(d, Math.sqrt(lx * lx + ly * ly * 1.2) / r);
+  }
+  const drift = t * 0.25 * e;
+  const edge = 1 + (fbm(px * 20 + drift, v * 20) - 0.5) * 0.5;
+  if (d < edge) {
+    const cl = fbm(px * 11 - drift * 0.6, v * 11 + w * 0.3);
+    if (cl > 0.32) {
+      const glyphs = 'XVOxvoXV';
+      out.g = glyphs[Math.floor(hash(col, row + Math.floor(t * 0.7 + hash(col, row) * 4)) * glyphs.length)];
+      const lightTop = clamp01(0.6 - v) * 0.6;
+      const lvl = cl + lightTop * 0.4 + (hash(col, row + 9) - 0.5) * 0.12;
+      out.b = 0.7;
+      out.c = lvl > 0.6 ? 3 : lvl > 0.49 ? 2 : lvl > 0.37 ? 1 : 0;
+    } else if (d < edge - 0.15) {
+      out.b = 0; // a dark gap in the blossom
+      if (v > 0.24 && v < 0.5) {
+        const x = u - cx - sway * 0.5;
+        for (const dir of [-1, 1, -0.35, 0.4]) {
+          if (Math.abs(x - dir * (0.5 - v) * 0.9) < 0.9 / G.x) { out.b = 0.5; out.g = dir < 0 ? '\\' : '/'; out.c = 4; }
+        }
       }
     }
-
-    // canopy
-    const cy = tr.top + tr.r;
-    const flutter = (noise(u * 12 + t * 2.4 * e, v * 12) - 0.5) * 0.012 * e;
-    const cx = px - flutter;
-    let best = 0, flip = false;
-    for (const [ox, oy, sz] of tr.lobes) {
-      const lx = cx - ox * tr.r, ly = v - (cy + oy * tr.r);
-      const rr = tr.r * sz;
-      const d = Math.sqrt(lx * lx * 1.25 + ly * ly) / rr;
-      // the windward edge is combed flat, the lee edge frays
-      const edge = 1 + (fbm(cx * 16 - t * 0.9 * e, v * 16) - 0.5) * 0.55 + (lx > 0 ? w * 0.08 : -w * 0.05);
-      if (d > edge) continue;
-      const shade = clamp01(0.55 + (-lx * 0.5 - ly * 0.9) / rr * 0.6);
-      const clumps = fbm(cx * 26, v * 26 + t * 0.3 * e);
-      const val = (0.18 + 0.8 * shade * (0.35 + 0.65 * clumps)) * (0.55 + 0.45 * sstep(edge, edge - 0.3, d));
-      if (val > best) best = val;
-      if (noise(cx * 34 - t * 4 * e, v * 34) * w > 0.75) flip = true;
-    }
-    if (best > 0) { out.b = Math.max(out.b, best + (flip ? 0.2 : 0)); out.hl = flip; out.g = null; }
   }
-  // ground
-  if (v > 0.6 && v < 0.64) {
-    const s = (wind(u, t, e) - 0.6) * 1.4 + (noise(u * 20, t) - 0.5) * 0.6;
-    out.b = 0.32 + noise(u * 40, 1) * 0.2; out.g = hash(Math.floor(u * 60), 2) > 0.5 ? lean(s) : ','; out.hl = false;
-  } else if (v >= 0.64) {
-    out.b = noise(u * 30, v * 20) > 0.7 ? 0.1 : 0; out.g = null;
+  // fallen petals on the ground
+  if (v > base - 0.01 && v < base + 0.06 && hash(col, row + 77) > 0.8) {
+    out.b = 0.5; out.g = hash(col, 5) > 0.5 ? 'v' : '.'; out.c = hash(col, row) > 0.7 ? 2 : 1;
   }
 }
+sakura.palette = ['#6E4459', '#D2829F', '#F2BDD0', '#FFF6F9', '#9A7759'];
+// falling petals, a pure function of time so a still frame works too
+sakura.overlay = (t, e, aspect, emit) => {
+  const n = 70;
+  for (let k = 0; k < n; k++) {
+    const period = 6 + hash(k, 1) * 6;
+    const shifted = t * (0.8 + e * 0.25) + hash(k, 2) * period;
+    const age = shifted % period;
+    const cyc = Math.floor(shifted / period);
+    const x0 = (0.12 + hash(k, cyc + 3) * 0.76) * aspect;
+    const y0 = 0.2 + hash(k, cyc + 4) * 0.3;
+    const fall = 0.09 + hash(k, 6) * 0.05;
+    const w = wind(x0, t, e);
+    const x = x0 + age * (0.02 + w * 0.04) + Math.sin(age * (1.6 + hash(k, 7)) + k) * 0.03;
+    const y = y0 + age * fall;
+    if (y > 0.98) continue;
+    emit(x, y, PETAL_GLYPHS[k % PETAL_GLYPHS.length], hash(k, 8) > 0.6 ? 3 : 2);
+  }
+};
 
 // Web design: a meadow. Every blade leans with the wind, gusts sweep across as waves.
 function meadow(u, v, t, e, aspect, out) {
@@ -113,7 +147,7 @@ function meadow(u, v, t, e, aspect, out) {
   const horizon = 0.3;
   if (v < horizon) return;
   const depth = (v - horizon) / (1 - horizon); // 0 far, 1 near
-  const col = Math.floor(u * 70), row = Math.floor(v * 60);
+  const col = Math.floor(u * G.x), row = Math.floor(v * G.y);
   const w = wind(u - depth * 0.1, t, e);
   const sway = Math.sin(t * 2.1 + u * 9 + depth * 4) * 0.25 * e;
   const s = (w - 0.35) * 1.3 + sway;
@@ -125,7 +159,7 @@ function meadow(u, v, t, e, aspect, out) {
     out.hl = w > 1.25 && hash(col, row + 99) > 0.55;
   }
   // flower heads ride on top of the blades
-  if (hash(col, row + 7) > 0.965 && depth > 0.12) {
+  if (hash(col, row + 7) > 0.988 && depth > 0.12) {
     out.b = 0.85; out.g = depth > 0.6 ? '*' : 'o'; out.hl = hash(col, 3) > 0.5;
   }
 }
@@ -148,7 +182,7 @@ function ridges(u, v, t, e, aspect, out) {
   const sx = u - aspect * 0.68, sy = v - 0.17;
   const sd = Math.sqrt(sx * sx + sy * sy);
   if (sd < 0.055) { out.b = 0.9; out.g = sd < 0.038 ? '@' : 'o'; out.hl = sd < 0.038; }
-  else if (sd < 0.1 && hash(Math.floor(u * 80), Math.floor(v * 60)) > 0.75) { out.b = 0.12; out.g = '.'; }
+  else if (sd < 0.1 && hash(Math.floor(u * G.x), Math.floor(v * G.y)) > 0.75) { out.b = 0.12; out.g = '.'; }
   // long, thin clouds drifting right
   const cx = u - t * 0.03 * (0.5 + e * 0.5);
   const c = fbm(cx * 5, v * 18 + t * 0.02) * sstep(0.3, 0.12, v) * sstep(0.03, 0.08, v);
@@ -160,7 +194,7 @@ function ridges(u, v, t, e, aspect, out) {
     const step = 0.012;
     const slope = (ridgeH(i, u + step) - ridgeH(i, u - step)) / (2 * step);
     out.hl = false;
-    if (below < 0.024 * (1 + Math.min(Math.abs(slope), 3) * 0.6)) {
+    if (below < (1.3 / G.y) * (1 + Math.min(Math.abs(slope), 3) * 0.6)) {
       // the lit ridge line
       out.b = 0.5 + i * 0.1;
       out.g = slope < -0.5 ? '/' : slope > 0.5 ? '\\' : '_';
@@ -185,7 +219,7 @@ function rain(u, v, t, e, aspect, out) {
   if (v < surface) {
     // streaks: each column carries drops with their own speed and spacing
     const sx = u + (surface - v) * slant;
-    const col = Math.floor(sx * 40);
+    const col = Math.floor(sx * 60);
     const speed = 0.55 + hash(col, 1) * 0.45;
     const y = v - t * speed * (0.85 + e * 0.25) + hash(col, 2) * 7;
     const span = 0.22 + hash(col, 5) * 0.25;
@@ -198,7 +232,7 @@ function rain(u, v, t, e, aspect, out) {
   }
   // the pool: a surface line, faint swell, and expanding ripple rings
   const depth = (v - surface) / (1 - surface);
-  if (v - surface < 0.02) { out.b = 0.5; out.g = '_'; }
+  if (v - surface < 1.1 / G.y) { out.b = 0.5; out.g = '_'; }
   else {
     const n = noise(u * 9 - t * 0.15, v * 40);
     if (n > 0.62) { out.b = 0.12 + depth * 0.06; out.g = '~'; }
@@ -214,7 +248,7 @@ function rain(u, v, t, e, aspect, out) {
     const dist = Math.sqrt(dx * dx + dy * dy);
     const fade = 1 - age / period;
     if (age < 0.18 && dist < 0.02) { out.b = 1; out.g = 'o'; out.hl = true; }
-    else if (Math.abs(dist - r) < 0.008 + age * 0.002) {
+    else if (Math.abs(dist - r) < 0.45 / G.y + age * 0.002) {
       out.b = 0.25 + fade * 0.65;
       out.g = Math.abs(dy) > Math.abs(dx) * 1.2 ? '-' : (dx > 0) === (dy > 0) ? '\\' : '/';
       out.hl = fade > 0.75;
@@ -223,19 +257,19 @@ function rain(u, v, t, e, aspect, out) {
   }
 }
 
-export const SCENES = { trees, meadow, ridges, rain };
+export const SCENES = { trees: sakura, meadow, ridges, rain };
 
 // ---------- glyph atlas ----------
-function buildAtlas(font, cw, ch, dpr) {
+function buildAtlas(font, cw, ch, dpr, colors) {
   const atlas = document.createElement('canvas');
   atlas.width = Math.ceil(cw * GLYPHS.length * dpr);
-  atlas.height = Math.ceil(ch * COLORS.length * dpr);
+  atlas.height = Math.ceil(ch * colors.length * dpr);
   const ctx = atlas.getContext('2d');
   ctx.scale(dpr, dpr);
   ctx.font = font;
   ctx.textBaseline = 'middle';
   ctx.textAlign = 'center';
-  COLORS.forEach((c, row) => {
+  colors.forEach((c, row) => {
     ctx.fillStyle = c;
     for (let i = 1; i < GLYPHS.length; i++) ctx.fillText(GLYPHS[i], i * cw + cw / 2, row * ch + ch / 2);
   });
@@ -247,11 +281,11 @@ class AsciiTile {
   constructor(canvas, scene) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
-    this.scene = SCENES[scene] || trees;
+    this.scene = SCENES[scene] || meadow;
     this.energy = 1;
     this.target = 1;
     this.visible = false;
-    this.out = { b: 0, hl: false, g: null };
+    this.out = { b: 0, hl: false, g: null, c: -1 };
     this.resize();
   }
 
@@ -259,11 +293,11 @@ class AsciiTile {
     const rect = this.canvas.getBoundingClientRect();
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const narrow = window.innerWidth < 720;
-    const size = narrow ? 10 : 11;
+    const size = 7;
     this.cw = size * 0.62;
-    this.ch = size * 1.18;
+    this.ch = size * 1.05;
     // cap the grid so phones and huge screens cost the same
-    const maxCols = narrow ? 64 : 80;
+    const maxCols = narrow ? 96 : 120;
     let cols = Math.floor(rect.width / this.cw);
     if (cols > maxCols) { this.cw = rect.width / maxCols; cols = maxCols; }
     this.cols = Math.max(1, cols);
@@ -272,7 +306,7 @@ class AsciiTile {
     this.canvas.width = Math.round(rect.width * dpr);
     this.canvas.height = Math.round(rect.height * dpr);
     this.dpr = dpr;
-    this.atlas = buildAtlas(`500 ${size}px "IBM Plex Mono", ui-monospace, monospace`, this.cw, this.ch, dpr);
+    this.atlas = buildAtlas(`500 ${size}px "IBM Plex Mono", ui-monospace, monospace`, this.cw, this.ch, dpr, this.scene.palette || COLORS);
   }
 
   draw(t) {
@@ -282,21 +316,31 @@ class AsciiTile {
     ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
     const aspect = (cols * cw) / (rows * ch);
     const sw = cw * dpr, shh = ch * dpr;
+    G.x = cols / aspect; G.y = rows;
     const ox = (this.w - cols * cw) / 2 * dpr, oy = (this.h - rows * ch) / 2 * dpr;
     const last = RAMP.length - 1;
     for (let j = 0; j < rows; j++) {
       const v = (j + 0.5) / rows;
       for (let i = 0; i < cols; i++) {
         const u = ((i + 0.5) / cols) * aspect;
-        out.b = 0; out.hl = false; out.g = null;
+        out.b = 0; out.hl = false; out.g = null; out.c = -1;
         this.scene(u, v, t, this.energy, aspect, out);
         const b = clamp01(out.b);
         if (b < 0.04) continue;
         const gi = out.g ? GLYPHS.indexOf(out.g) : Math.round(b * last);
         if (gi <= 0) continue;
-        const color = out.hl ? 3 : b > 0.62 ? 2 : b > 0.26 ? 1 : 0;
+        const color = out.c >= 0 ? out.c : out.hl ? 3 : b > 0.62 ? 2 : b > 0.26 ? 1 : 0;
         ctx.drawImage(atlas, gi * sw, color * shh, sw, shh, ox + i * sw, oy + j * shh, sw, shh);
       }
+    }
+    if (this.scene.overlay) {
+      this.scene.overlay(t, this.energy, aspect, (u, v, g, c) => {
+        const i = Math.floor((u / aspect) * cols), j = Math.floor(v * rows);
+        if (i < 0 || i >= cols || j < 0 || j >= rows) return;
+        const x = ox + i * sw, y = oy + j * shh;
+        ctx.clearRect(x, y, sw, shh);
+        ctx.drawImage(atlas, GLYPHS.indexOf(g) * sw, c * shh, sw, shh, x, y, sw, shh);
+      });
     }
   }
 }
