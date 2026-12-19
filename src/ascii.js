@@ -4,7 +4,7 @@
 // ramp and a colour from a four-step palette. One rAF loop drives every visible tile.
 
 const RAMP = ' .:-~+=ox08%@';
-const EXTRA = '|/\\_,*o()XVvl';
+const EXTRA = '|/\\_,*o()XVvl#';
 const GLYPHS = RAMP + EXTRA;
 const COLORS = ['#2A3B50', '#4346E8', '#8E90FF', '#F5F6F2', '#8E90FF']; // dim, accent, pale, paper (scenes may bring their own)
 const FPS = 30;
@@ -180,59 +180,75 @@ meadow.palette = [
   '#1F2A48', '#29347A', '#333DB0', '#4248DE',
 ];
 
-// Architecture: layered mountain ranges, stable and structural, with clouds drifting past.
-function ridges(u, v, t, e, aspect, out) {
-  out.b = air(u, v, t, e) * 0.7;
-  // each range is a handful of peaks; nearer ranges sit lower and are gentler
-  const ridgeH = (i, x) => {
-    let m = 0;
-    for (let k = -1; k < 4; k++) {
-      const px = ((k + 0.2 + hash(i, k + 5) * 0.6) / 3) * aspect;
-      const wdt = 0.16 + hash(i, k + 9) * 0.12 + i * 0.03;
-      const p = clamp01(1 - Math.abs(x - px) / wdt);
-      m = Math.max(m, p * p * (3 - 2 * p) * (0.7 + hash(i, k + 13) * 0.3));
+// Architecture: a city at night. Three layers of towers, hazy far away and sharp up
+// close, windows switching on and off, antenna lights blinking, a plane crossing.
+const CITY = [
+  // unit width, top of the tallest, height range, gap
+  { unit: 0.06, top: 0.22, range: 0.2, gap: 0.15 },
+  { unit: 0.09, top: 0.3, range: 0.2, gap: 0.35 },
+  { unit: 0.13, top: 0.42, range: 0.18, gap: 0.7 },
+];
+function city(u, v, t, e, aspect, out) {
+  const col = Math.floor(u * G.x), row = Math.floor(v * G.y);
+  // sky: stars and a moon
+  const hs = hash(col, row + 211);
+  if (v < 0.5 && hs > 0.985) {
+    const tw = Math.pow(Math.max(0, Math.sin(t * (1 + hs * 2) + hs * 50)), 4);
+    out.b = 0.2 + tw * 0.6; out.g = tw > 0.6 ? '+' : '.'; out.c = tw > 0.5 ? 3 : 0;
+  }
+  const mx = u - aspect * 0.78, my = v - 0.12;
+  const md = Math.sqrt(mx * mx + my * my);
+  if (md < 0.05) { out.b = 0.9; out.g = md < 0.035 ? '@' : 'o'; out.c = md < 0.035 ? 3 : 2; }
+  // a plane crossing slowly, its light blinking
+  const px = ((t * 0.02 * (0.6 + e * 0.4)) % 1.6 - 0.3) * aspect;
+  if (Math.abs(u - px) < 0.6 / G.x && Math.abs(v - (0.08 + px * 0.04)) < 0.5 / G.y && Math.sin(t * 6) > 0) {
+    out.b = 1; out.g = '*'; out.c = 3;
+  }
+  for (let i = 0; i < CITY.length; i++) {
+    const L = CITY[i];
+    const s = (u + i * 0.37) / L.unit;
+    const k = Math.floor(s), f = s - k;
+    const lm = hash(k, i * 7 + 1) * L.gap * 0.6, rm = 1 - hash(k, i * 7 + 2) * L.gap * 0.6;
+    const h = L.top + hash(k, i * 7 + 3) * L.range + i * 0.0;
+    const tall = hash(k, i * 7 + 3) < 0.25;
+    const centre = (lm + rm) / 2;
+    // antenna on the tallest towers, with a blinking light on top
+    if (tall && Math.abs(f - centre) * L.unit < 0.5 / G.x && v < h && v > h - 0.06) {
+      const tip = v < h - 0.055;
+      out.b = 0.6; out.g = tip ? '*' : '|'; out.c = tip && Math.sin(t * 3 + k) > 0.3 ? 3 : 4 + i;
+      continue;
     }
-    return 0.42 + i * 0.075 - (0.26 - i * 0.04) * (m + (noise(x * 14 + i * 3, i) - 0.5) * 0.08);
-  };
-  // the sun sits low, behind the farthest range
-  const sx = u - aspect * 0.68, sy = v - 0.17;
-  const sd = Math.sqrt(sx * sx + sy * sy);
-  if (sd < 0.055) { out.b = 0.9; out.g = sd < 0.038 ? '@' : 'o'; out.hl = sd < 0.038; }
-  else if (sd < 0.1 && hash(Math.floor(u * G.x), Math.floor(v * G.y)) > 0.75) { out.b = 0.12; out.g = '.'; }
-  // long, thin clouds drifting right
-  const cx = u - t * 0.03 * (0.5 + e * 0.5);
-  const c = fbm(cx * 5, v * 18 + t * 0.02) * sstep(0.3, 0.12, v) * sstep(0.03, 0.08, v);
-  if (c > 0.63) { out.b = 0.3 + (c - 0.63) * 3; out.g = c > 0.7 ? '~' : '-'; out.hl = c > 0.75; }
-  for (let i = 0; i < 4; i++) {
-    const h = ridgeH(i, u);
-    if (v < h) continue;
-    const below = v - h;
-    const step = 0.012;
-    const slope = (ridgeH(i, u + step) - ridgeH(i, u - step)) / (2 * step);
-    out.hl = false;
-    if (below < (1.3 / G.y) * (1 + Math.min(Math.abs(slope), 3) * 0.6)) {
-      // the lit ridge line
-      out.b = 0.5 + i * 0.1;
-      out.g = slope < -0.5 ? '/' : slope > 0.5 ? '\\' : '_';
-      out.c = 4 + i; // ridge lines brighten from the far range to the near one
-    } else {
-      // rock face: the sunward side is lighter, texture thins with depth into the range
-      const lit = slope < 0 ? 0.14 : 0;
-      const tex = noise(u * 30 + i * 7, v * 26);
-      // aerial perspective: far ranges are hazier and fade faster into the valley mist
-      const val = 0.08 + i * 0.07 + lit + tex * 0.2 - below * (1.9 - i * 0.3);
-      out.b = val > 0.12 ? val : 0;
-      out.g = null;
-      out.c = val > 0.34 ? 4 + i : 8 + i;
+    if (f < lm || f > rm || v < h) continue;
+    // stepped crown: the top floors are narrower on some towers
+    const setback = hash(k, i * 7 + 4) > 0.5 && v < h + 0.05;
+    const inset = setback ? (rm - lm) * 0.22 : 0;
+    if (f < lm + inset || f > rm - inset) {
+      if (v < h + 0.05) continue;
+    }
+    const top = setback && (f < lm + inset || f > rm - inset) ? h + 0.05 : h;
+    const cellW = 1 / (G.x * L.unit);
+    const edgeL = f - (lm + (v < h + 0.05 ? inset : 0)) < cellW;
+    const edgeR = (rm - (v < h + 0.05 ? inset : 0)) - f < cellW;
+    out.g = null;
+    if (v - top < 1 / G.y) { out.b = 0.6; out.g = '_'; out.c = 4 + i; }
+    else if (edgeL || edgeR) { out.b = 0.55; out.g = '|'; out.c = 4 + i; }
+    else {
+      // windows on a two-cell grid; each one switches every so often
+      const wx = col % 2 === 0, wy = row % 2 === 0;
+      if (wx && wy) {
+        const hw = hash(col, row + i * 31);
+        const lit = hash(col + Math.floor(t * 0.12 + hw * 9), row) > 0.62 - i * 0.04;
+        out.b = lit ? 0.9 : 0.3; out.g = lit ? '#' : '.'; out.c = lit ? (i === 2 ? 3 : i === 1 ? 2 : 7) : 8 + i;
+      } else {
+        out.b = 0; // dark facade, so nearer towers hide the ones behind
+      }
     }
   }
 }
-
-// far -> near: ridge colours then rock-face colours, fading into the night with distance
-ridges.palette = [
+city.palette = [
   '#2A3B50', '#4346E8', '#8E90FF', '#F5F6F2',
-  '#2B375E', '#3A45A6', '#4D55E6', '#9396FF',
-  '#1A2440', '#232E68', '#2F38A0', '#3F45D8',
+  '#2F3B66', '#4450B8', '#6E73FF', '#5A5FB0',
+  '#1F2A48', '#29347A', '#333DB0', '#4248DE',
 ];
 
 // Databases: rain falling into a pool that keeps every ripple.
@@ -282,7 +298,7 @@ function rain(u, v, t, e, aspect, out) {
   }
 }
 
-export const SCENES = { trees: sakura, meadow, ridges, rain };
+export const SCENES = { trees: sakura, meadow, city, rain };
 
 // ---------- glyph atlas ----------
 function buildAtlas(font, cw, ch, dpr, colors) {
