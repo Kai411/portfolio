@@ -141,28 +141,44 @@ sakura.overlay = (t, e, aspect, emit) => {
   }
 };
 
-// Web design: a meadow. Every blade leans with the wind, gusts sweep across as waves.
+// Web design: a meadow over rolling hills. Each hill is its own layer, hazy in the
+// distance and bright up close; every blade leans with the wind and gusts sweep across.
+const HILLS = 4;
 function meadow(u, v, t, e, aspect, out) {
   out.b = air(u, v, t, e);
-  const horizon = 0.3;
-  if (v < horizon) return;
-  const depth = (v - horizon) / (1 - horizon); // 0 far, 1 near
+  const top = (i, x) => 0.32 + i * 0.12 - 0.075 * (Math.sin(x * (2.2 + i * 0.9) + i * 2.1) * 0.7 + noise(x * 3 + i * 9, i) * 0.6);
+  let layer = -1, below = 0;
+  for (let i = HILLS - 1; i >= 0; i--) {
+    const h = top(i, u);
+    if (v >= h) { layer = i; below = v - h; break; }
+  }
+  if (layer < 0) return;
+  const near = layer / (HILLS - 1); // 0 far, 1 near
   const col = Math.floor(u * G.x), row = Math.floor(v * G.y);
-  const w = wind(u - depth * 0.1, t, e);
-  const sway = Math.sin(t * 2.1 + u * 9 + depth * 4) * 0.25 * e;
+  const w = wind(u - near * 0.1, t, e);
+  const sway = Math.sin(t * 2.1 + u * 9 + layer * 1.7) * 0.25 * e;
   const s = (w - 0.35) * 1.3 + sway;
-  const density = 0.18 + depth * 0.6;
+  // grass is thickest along each hill's crest and thins into the mist below it
+  const crest = below < 1.6 / G.y;
+  const fade = clamp01(1 - below * (3.2 - near * 1.6));
+  const density = crest ? 0.85 : (0.12 + near * 0.4) * fade;
   const r = hash(col, row);
   if (r < density) {
-    out.b = 0.14 + depth * 0.45 + r * 0.15;
-    out.g = depth < 0.18 ? (r < 0.5 ? '.' : ',') : lean(s);
-    out.hl = w > 1.25 && hash(col, row + 99) > 0.55;
+    out.b = 0.3 + near * 0.4 + r * 0.15;
+    out.g = layer === 0 && !crest ? (r < 0.5 ? '.' : ',') : lean(s);
+    const gust = w > 1.25 && hash(col, row + 99) > 0.55;
+    out.c = gust ? (layer > 1 ? 3 : 7) : (crest || fade > 0.6 ? 4 + layer : 8 + layer);
   }
-  // flower heads ride on top of the blades
-  if (hash(col, row + 7) > 0.988 && depth > 0.12) {
-    out.b = 0.85; out.g = depth > 0.6 ? '*' : 'o'; out.hl = hash(col, 3) > 0.5;
+  // flower heads ride on top of the blades, mostly in the nearer hills
+  if (layer > 0 && fade > 0.3 && hash(col, row + 7) > 0.99 - near * 0.008) {
+    out.b = 0.85; out.g = layer > 2 ? '*' : 'o'; out.c = hash(col, 3) > 0.5 ? 3 : 4 + layer;
   }
 }
+meadow.palette = [
+  '#2A3B50', '#4346E8', '#8E90FF', '#F5F6F2',
+  '#3A4677', '#4450B8', '#5A61EE', '#A3A6FF',
+  '#1F2A48', '#29347A', '#333DB0', '#4248DE',
+];
 
 // Architecture: layered mountain ranges, stable and structural, with clouds drifting past.
 function ridges(u, v, t, e, aspect, out) {
@@ -198,17 +214,26 @@ function ridges(u, v, t, e, aspect, out) {
       // the lit ridge line
       out.b = 0.5 + i * 0.1;
       out.g = slope < -0.5 ? '/' : slope > 0.5 ? '\\' : '_';
-      out.hl = i === 0 && slope < 0;
+      out.c = 4 + i; // ridge lines brighten from the far range to the near one
     } else {
       // rock face: the sunward side is lighter, texture thins with depth into the range
       const lit = slope < 0 ? 0.14 : 0;
       const tex = noise(u * 30 + i * 7, v * 26);
-      const val = 0.08 + i * 0.05 + lit + tex * 0.2 - below * 1.2;
+      // aerial perspective: far ranges are hazier and fade faster into the valley mist
+      const val = 0.08 + i * 0.07 + lit + tex * 0.2 - below * (1.9 - i * 0.3);
       out.b = val > 0.12 ? val : 0;
       out.g = null;
+      out.c = val > 0.34 ? 4 + i : 8 + i;
     }
   }
 }
+
+// far -> near: ridge colours then rock-face colours, fading into the night with distance
+ridges.palette = [
+  '#2A3B50', '#4346E8', '#8E90FF', '#F5F6F2',
+  '#2B375E', '#3A45A6', '#4D55E6', '#9396FF',
+  '#1A2440', '#232E68', '#2F38A0', '#3F45D8',
+];
 
 // Databases: rain falling into a pool that keeps every ripple.
 const DROPS = 14;
@@ -226,7 +251,7 @@ function rain(u, v, t, e, aspect, out) {
     const cell = Math.floor(y / span);
     const frac = y / span - cell;
     if (hash(col, cell) > 0.4 && frac > 0.8) {
-      out.b = 0.28 + (frac - 0.8) * 3; out.g = slant > 0.14 ? '/' : '|'; out.hl = frac > 0.96;
+      out.b = 0.28 + (frac - 0.8) * 3; out.g = slant > 0.14 ? '\\' : '|'; out.hl = frac > 0.96;
     } else out.b = air(u, v, t, e) * 0.5;
     return;
   }
