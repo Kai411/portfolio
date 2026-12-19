@@ -297,7 +297,7 @@ class AsciiTile {
     this.cw = size * 0.62;
     this.ch = size * 1.05;
     // cap the grid so phones and huge screens cost the same
-    const maxCols = narrow ? 96 : 120;
+    const maxCols = narrow ? 80 : 120;
     let cols = Math.floor(rect.width / this.cw);
     if (cols > maxCols) { this.cw = rect.width / maxCols; cols = maxCols; }
     this.cols = Math.max(1, cols);
