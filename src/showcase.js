@@ -126,11 +126,11 @@ export function initShowcase(root, projects, { reduced = false, scramble = null 
       .to(details, { opacity: 1, y: 0, duration: 0.35, ease: 'power2.out' });
   }
 
-  function goTo(target) {
+  function goTo(target, { duration = 0.9, ease = 'power3.inOut' } = {}) {
     gsap.to(state, {
       pos: target,
-      duration: reduced ? 0 : 0.9,
-      ease: 'power3.inOut',
+      duration: reduced ? 0 : duration,
+      ease,
       overwrite: true,
       onUpdate: layout,
     });
@@ -149,8 +149,22 @@ export function initShowcase(root, projects, { reduced = false, scramble = null 
   });
 
   // Drag / swipe: a hidden proxy element translates pointer movement into carousel position.
+  // On release we always snap to a whole card. A quick flick moves on to the next card in the
+  // flick direction; a slow drag settles on whichever card is nearest.
   const proxy = document.createElement('div');
   let startPos = 0;
+  let samples = [];
+  const FLICK = 0.2; // px per ms
+
+  function releaseVelocity() {
+    const now = performance.now();
+    const recent = samples.filter((s) => now - s.t < 120);
+    if (recent.length < 2) return 0;
+    const a = recent[0];
+    const b = recent[recent.length - 1];
+    return b.t > a.t ? (b.x - a.x) / (b.t - a.t) : 0;
+  }
+
   Draggable.create(proxy, {
     type: 'x',
     trigger: stage,
@@ -160,20 +174,32 @@ export function initShowcase(root, projects, { reduced = false, scramble = null 
     onPress() {
       gsap.killTweensOf(state);
       startPos = state.pos;
+      samples = [];
       gsap.set(proxy, { x: 0 });
       this.update();
     },
     onDrag() {
-      const spread = spreadPx();
-      state.pos = startPos - this.x / spread;
+      samples.push({ t: performance.now(), x: this.x });
+      if (samples.length > 12) samples.shift();
+      state.pos = startPos - this.x / spreadPx();
       layout();
     },
+    // Draggable clears isDragging before onRelease fires, so snap unconditionally: this also
+    // settles the carousel if a press interrupted an arrow tween or a native scroll took over.
     onRelease() {
-      if (!this.isDragging) return;
-      const v = this.getDirection('start') === 'left' ? 0.35 : this.getDirection('start') === 'right' ? -0.35 : 0;
-      goTo(Math.round(state.pos + v));
+      const v = releaseVelocity();
+      let target = Math.round(state.pos);
+      if (v < -FLICK) target = Math.floor(state.pos + 0.001) + 1; // flicked left: next card
+      else if (v > FLICK) target = Math.ceil(state.pos - 0.001) - 1; // flicked right: previous card
+      if (target !== state.pos) goTo(target, { duration: 0.6, ease: 'power3.out' });
     },
   });
+
+  // Draggable sets touch-action: manipulation on the stage because the proxy isn't scrollable.
+  // That lets mobile browsers claim horizontal pans as their own gesture and fire pointercancel
+  // mid-swipe, which ended the drag wherever the finger happened to be. pan-y keeps vertical
+  // page scrolling native and hands horizontal movement to the carousel.
+  [stage, ...stage.querySelectorAll('*')].forEach((el) => { el.style.touchAction = 'pan-y'; });
 
   window.addEventListener('resize', layout);
   layout();
