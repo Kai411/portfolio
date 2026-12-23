@@ -25,7 +25,7 @@ npm run build    # production build in dist/
 - **Portrait:** `public/portrait.webp` (4:5).
 - **Contact:** email and LinkedIn are in the last section. GitHub is hidden for now; add it next to LinkedIn.
 
-The parts in the Architecture section are an example system, labelled that way on the page. The endpoints and data model in the Databases section are an example too.
+The parts in the Architecture section are an example system, labelled that way on the page.
 
 ## Motion
 

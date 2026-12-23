@@ -27,13 +27,15 @@ const SYSTEM = [
   [7, 8],
 ];
 const JOIN = [2, 5, 8, 3, 6];
+// The tiles that carry a step in Process, in order.
+const STEPS = [1, 3, 4, 6, 8];
 // The scenes, in scroll order. There is one work scene per project.
 const TOP = 1;
 const FIRST = 2;
 const LAST = FIRST + N - 1;
 const SERVICES = LAST + 1;
 const ARCH = LAST + 2;
-const DATA = LAST + 3;
+const PROCESS = LAST + 3;
 const ABOUT = LAST + 4;
 const END = LAST + 5;
 const SCENES = LAST + 6;
@@ -42,14 +44,13 @@ const GO = {
   work: FIRST,
   services: SERVICES,
   architecture: ARCH,
-  databases: DATA,
+  process: PROCESS,
   about: ABOUT,
   contact: END,
 };
 // How long each plan holds, in screens of scroll. Between two plans there is one move.
 const HOLD = [0, 0.25, ...Array(N).fill(0.5), 1.8, 1.5, 1.5, 0.6, 0.15];
 const MOVE = [0, 0.95, ...Array(N - 1).fill(0.6), 0.9, 0.9, 0.9, 0.9, 1];
-const MODEL = 'Guest: name, pax, reply, table\nTable: number, seats';
 
 function projectTile(p, i) {
   const live = p.url ? `<a class="btn" href="${p.url}" target="_blank" rel="noopener">Open the live site</a>` : '';
@@ -92,7 +93,6 @@ class TenTiles {
     this.sc = this.$('.scroll');
     this.stage = this.$('.stage');
     this.legal = this.$('.legal');
-    this.pre = this.$('.t[data-t="9"] pre');
     this.t = this.$$('.t').map((el, i) => ({
       el,
       i,
@@ -157,7 +157,9 @@ class TenTiles {
   }
   // Where the page scrolls to for a scene: a little way in, so its first beat is already on screen.
   spot(s) {
-    return (this.starts[s] + (s > TOP && s < END ? HOLD[s] * (s >= SERVICES && s <= DATA ? 0.06 : 0.4) : 0)) * this.H;
+    return (
+      (this.starts[s] + (s > TOP && s < END ? HOLD[s] * (s >= SERVICES && s <= PROCESS ? 0.06 : 0.4) : 0)) * this.H
+    );
   }
   // A link such as /#services opens on that section.
   hash() {
@@ -293,14 +295,16 @@ class TenTiles {
         });
       });
       r[9] = [X, 8, W, 0];
-    } else if (s === DATA) {
+    } else if (s === PROCESS) {
       r[0] = p ? [0, 0, 12, 3.35] : [0, 0, 5.2, 5.5];
       r[9] = p ? [0, 3.35, 12, 1.05] : [0, 5.5, 5.2, 2.5];
       const X = p ? 0 : 5.2,
         Y = p ? 4.4 : 0,
-        h = (8 - Y) / 8;
-      for (let j = 0; j < 8; j++)
-        r[j + 1] = [X, Y + j * h, (12 - X) * ease(clamp((this.gen ?? 0) * 2 - 0.12 - j * 0.115)), h];
+        h = (8 - Y) / STEPS.length;
+      STEPS.forEach((t, j) => {
+        r[t] = [X, Y + j * h, (12 - X) * ease(clamp((this.gen ?? 0) * 2 - 0.12 - j * 0.2)), h];
+      });
+      rest(r);
     } else if (s === ABOUT) {
       r[0] = p ? [0, 0, 12, 3.1] : [0, 0, 4, 8];
       r[1] = p ? [0, 3.1, 12, 2.5] : [4, 0, 4, 8];
@@ -326,7 +330,7 @@ class TenTiles {
       return [P, on(1, G), G, G, on(4, M), on(5, G), G, G, G, on(9, M)];
     }
     if (s === ARCH) return [K, B, G, M, B, M, G, B, G, K];
-    if (s === DATA) return [P, M, G, M, G, M, G, M, B, K];
+    if (s === PROCESS) return [P, M, G, G, M, G, G, G, B, K];
     return s === ABOUT ? [P, G, G, G, G, G, G, G, G, B] : [B, G, G, G, G, G, G, G, G, K];
   }
   /* What a tile says never reflows while the tile moves: it is set at the size it will have. */
@@ -344,14 +348,14 @@ class TenTiles {
     const h = this.plan(TOP),
       wk = this.plan(FIRST),
       ar = this.plan(ARCH),
-      bd = this.plan(DATA),
+      bd = this.plan(PROCESS),
       ab = this.plan(ABOUT),
       en = this.plan(END);
     for (let i = 0; i < 10; i++) {
       set(i, 'hero', px(h[i]));
       set(i, 'about', px(ab[i]));
       set(i, 'end', px(en[i]));
-      set(i, 'build', px(bd[i]));
+      set(i, 'process', px(bd[i]));
     }
     set(0, 'work', px(wk[0]));
     set(0, 'arch', px(ar[0]));
@@ -395,13 +399,12 @@ class TenTiles {
           : 0;
     this.grow = s === ARCH ? JOIN.length * clamp((at.hold - 0.12) / 0.76) : s > ARCH ? JOIN.length : 0;
     this.gen =
-      s > DATA ? 1 : s === DATA ? Math.min(1, 0.12 + at.hold * 1.35) : s === ARCH ? 0.12 * smooth(0.6, 1, q) : 0;
+      s > PROCESS ? 1 : s === PROCESS ? Math.min(1, 0.12 + at.hold * 1.35) : s === ARCH ? 0.12 * smooth(0.6, 1, q) : 0;
     const leave = clamp((this.intro - 0.38) / 0.62);
     if (this.intro < 1) {
       s = 0;
       q = leave;
     }
-    this.type(s, q);
     const X = this.plan(s),
       Y = q > 0 ? this.plan(s + 1) : X,
       cx = this.tint(s),
@@ -473,7 +476,7 @@ class TenTiles {
       ['hero', TOP],
       ['serv', SERVICES],
       ['arch', ARCH],
-      ['build', DATA],
+      ['process', PROCESS],
       ['about', ABOUT],
       ['end', END],
     ])
@@ -544,14 +547,6 @@ class TenTiles {
       ][e];
       this.epv.children[0].textContent = a;
       this.epv.children[1].textContent = b;
-    }
-  }
-  /* The example data model types itself out as the Databases section arrives. */
-  type(s, q) {
-    const m = Math.round(MODEL.length * clamp((this.gen ?? 0) * 3.4 + (s === ARCH ? q * 0.2 : 0)));
-    if (m !== this.mm) {
-      this.mm = m;
-      this.pre.textContent = MODEL.slice(0, m);
     }
   }
 }

@@ -339,13 +339,13 @@ a.hero span {
 .t[data-dk] .btn:hover {
   background: var(--steel) !important;
 }
-.t[data-t='0'] .build {
+.t[data-t='0'] .process {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   gap: 20px;
 }
-.build h2 {
+.process h2 {
   font-size: min(5.2cqw, 9.6cqh);
 }
 .arch {
@@ -389,20 +389,31 @@ a.hero span {
 .low p {
   max-width: 27em;
 }
-.build small {
+.process p {
+  font-size: clamp(17px, 1.45cqw, 23px);
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  max-width: 27em;
+}
+a.process {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  transition: background-color 0.25s;
+}
+a.process:hover {
+  background: var(--blue);
+}
+a.process span {
+  font-size: min(3.6cqw, 6.6cqh);
+  font-weight: 600;
+  line-height: 0.95;
+  letter-spacing: -0.05em;
+}
+.process small {
   color: #9aa1b5;
 }
-.build pre {
-  margin-top: 14px;
-  font:
-    500 clamp(15px, 1.35cqw, 21px)/1.5 'Host Grotesk',
-    system-ui,
-    sans-serif;
-  letter-spacing: -0.01em;
-  white-space: pre-wrap;
-  color: var(--paper);
-}
-.t:not([data-t='0']):not([data-t='9']) .build {
+.t:not([data-t='0']):not([data-t='9']) .process {
   display: grid;
   grid-template-columns: 5.2em 1fr;
   align-items: center;
@@ -412,7 +423,7 @@ a.hero span {
   letter-spacing: -0.045em;
   line-height: 1;
 }
-.t .build > b {
+.t .process > b {
   font-size: inherit;
   letter-spacing: inherit;
 }
@@ -912,7 +923,7 @@ a.end span {
   .t:not([data-t='0']) .serv p {
     font-size: 17px;
   }
-  .build h2 {
+  .process h2 {
     font-size: min(9.8cqw, 42px);
   }
   .low {
@@ -920,11 +931,6 @@ a.end span {
   }
   .low p {
     font-size: 15px;
-  }
-  .build pre {
-    margin-top: 6px;
-    font-size: 15px;
-    line-height: 1.35;
   }
   .about h2 {
     font-size: 46px;
@@ -989,12 +995,7 @@ a.end span {
   }
 }
 
-/* Phones: the example data model sits in a short tile */
-@container (max-width: 759px) {
-  .t[data-t='9'] .build {
-    padding-block: 7px;
-  }
-}
+/* Short phones */
 @container (max-width: 759px) and (max-height: 739px) {
   .t[data-t='0'] .serv p {
     display: none;
@@ -1013,5 +1014,23 @@ a.end span {
   }
   .t .say1 {
     display: none;
+  }
+}
+@container (max-width: 759px) {
+  .t:not([data-t='0']):not([data-t='9']) .process {
+    grid-template-columns: 4.2em 1fr;
+    font-size: 21px;
+  }
+  .ff .process p {
+    font-size: 15px;
+  }
+  a.process {
+    flex-direction: row;
+    align-items: center;
+    padding-block: 0;
+  }
+  a.process span {
+    order: -1;
+    font-size: 26px;
   }
 }
