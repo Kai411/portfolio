@@ -13,19 +13,26 @@ const ease = (t) => (t < 0.5 ? 8 * t * t * t * t : 1 - Math.pow(-2 * t + 2, 4) /
 const P = '#F2F3F5',
   K = '#0B0D1A',
   B = '#2A1FC2',
-  B2 = '#3228CF',
   G = '#D3D7DF',
   M = '#E2E5EA';
 // The tiles that carry a project, in order, and the tiles that carry a service.
 const WORK = [2, 3, 5, 6, 7, 8].slice(0, projects.length);
 const SERV = [1, 4, 5, 9];
 const N = WORK.length;
+// The example system in Architecture: three rows of tiles. The first of each row is the core.
+// The others join one at a time as you scroll, in the order of JOIN.
+const SYSTEM = [
+  [1, 2, 3],
+  [4, 5, 6],
+  [7, 8],
+];
+const JOIN = [2, 5, 8, 3, 6];
 // The scenes, in scroll order. There is one work scene per project.
 const TOP = 1;
 const FIRST = 2;
 const LAST = FIRST + N - 1;
 const SERVICES = LAST + 1;
-const INFRA = LAST + 2;
+const ARCH = LAST + 2;
 const DATA = LAST + 3;
 const ABOUT = LAST + 4;
 const END = LAST + 5;
@@ -34,13 +41,13 @@ const GO = {
   top: TOP,
   work: FIRST,
   services: SERVICES,
-  architecture: INFRA,
+  architecture: ARCH,
   databases: DATA,
   about: ABOUT,
   contact: END,
 };
 // How long each plan holds, in screens of scroll. Between two plans there is one move.
-const HOLD = [0, 0.25, ...Array(N).fill(0.5), 1.8, 0.7, 1.5, 0.6, 0.15];
+const HOLD = [0, 0.25, ...Array(N).fill(0.5), 1.8, 1.5, 1.5, 0.6, 0.15];
 const MOVE = [0, 0.95, ...Array(N - 1).fill(0.6), 0.9, 0.9, 0.9, 0.9, 1];
 const MODEL = 'Guest: name, pax, reply, table\nTable: number, seats';
 
@@ -82,11 +89,9 @@ class TenTiles {
     const R = this.root.current;
     WORK.forEach((t, i) => this.$(`.t[data-t="${t}"]`).insertAdjacentHTML('beforeend', projectTile(projects[i], i)));
     this.calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    this.fine = matchMedia('(hover: hover) and (pointer: fine)').matches;
     this.sc = this.$('.scroll');
     this.stage = this.$('.stage');
     this.legal = this.$('.legal');
-    this.tell = this.$('.tell');
     this.pre = this.$('.t[data-t="9"] pre');
     this.t = this.$$('.t').map((el, i) => ({
       el,
@@ -97,7 +102,7 @@ class TenTiles {
     this.starts = [0, 0];
     for (let s = 1; s < SCENES - 1; s++) this.starts[s + 1] = this.starts[s] + HOLD[s] + MOVE[s];
     this.len = this.starts[SCENES - 1] + HOLD[SCENES - 1];
-    this.roll = this.$$('.roll i');
+    this.grid = this.$$('.grid i[data-join]');
     this.say1 = this.$('.say1');
     this.ph1 = this.$('.ph1');
     this.epv = this.$('.ep');
@@ -106,10 +111,7 @@ class TenTiles {
     this.pos = 1;
     this.in = 0;
     this.y = 0;
-    this.w = Array(8).fill(1);
-    this.down = Array(8).fill(0);
-    this.ver = Array(8).fill(1);
-    this.clk = -1;
+    this.grow = 0;
     this.open = 0;
     this.openTo = 0;
     this.who = -1;
@@ -181,7 +183,6 @@ class TenTiles {
   click(e) {
     const g = e.target.closest('[data-go]'),
       d = e.target.closest('[data-do]'),
-      c = e.target.closest('[data-cut]'),
       big = e.target.closest('.card');
     if (g && !(d && g.contains(d))) {
       e.preventDefault();
@@ -189,8 +190,7 @@ class TenTiles {
       const k = g.dataset.go;
       this.sc.scrollTo({ top: this.spot(GO[k] ?? +k), behavior: this.calm ? 'auto' : 'smooth' });
       if (GO[k]) history.replaceState(null, '', k === 'top' ? location.pathname : '#' + k);
-    } else if (c) this.cut(+c.dataset.cut);
-    else if (d && d.dataset.do === 'flip') {
+    } else if (d && d.dataset.do === 'flip') {
       const on = d.getAttribute('aria-checked') !== 'true';
       d.setAttribute('aria-checked', on);
       this.flip = on;
@@ -198,8 +198,7 @@ class TenTiles {
     else if (d && d.dataset.do === 'bk') {
       const n = d.previousElementSibling;
       n.textContent = (+n.textContent % 9) + 1;
-    } else if (d && d.dataset.do === 'deploy') this.deploy();
-    else if (d && d.dataset.do === 'close') this.shut();
+    } else if (d && d.dataset.do === 'close') this.shut();
     else if ((d || big) && !this.openTo) {
       this.who = +e.target.closest('.t').dataset.t;
       this.openTo = 1;
@@ -277,35 +276,23 @@ class TenTiles {
         at += l;
       });
       rest(r);
-    } else if (s === INFRA) {
+    } else if (s === ARCH) {
       const X = p ? 0 : 4.3,
-        Y = p ? 3.9 : 0,
-        rows = p ? 4 : 2,
-        cols = p ? 2 : 4,
+        Y = p ? 3.4 : 0,
         W = 12 - X,
-        H = 8 - Y;
+        h = (8 - Y) / SYSTEM.length;
       r[0] = p ? [0, 0, 12, Y] : [0, 0, X, 8];
+      SYSTEM.forEach((row, y) => {
+        const share = row.map((t, x) => (x ? ease(clamp(this.grow - JOIN.indexOf(t))) : p ? 1.15 : 1.4)),
+          all = share.reduce((a, b) => a + b, 0);
+        let at = X;
+        row.forEach((t, x) => {
+          const w = (W * share[x]) / all;
+          r[t] = [at, Y + y * h, w, h];
+          at += w;
+        });
+      });
       r[9] = [X, 8, W, 0];
-      const sums = [];
-      for (let y = 0; y < rows; y++) {
-        let q = 0;
-        for (let x = 0; x < cols; x++) q += this.w[y * cols + x];
-        sums.push(Math.max(q, 0.05) ** 0.6);
-      }
-      const all = sums.reduce((a, b) => a + b, 0);
-      let y0 = Y;
-      for (let y = 0; y < rows; y++) {
-        const hh = (H * sums[y]) / all;
-        let x0 = X,
-          q = 0;
-        for (let x = 0; x < cols; x++) q += this.w[y * cols + x];
-        for (let x = 0; x < cols; x++) {
-          const ww = (W * this.w[y * cols + x]) / Math.max(q, 0.01);
-          r[1 + y * cols + x] = [x0, y0, ww, hh];
-          x0 += ww;
-        }
-        y0 += hh;
-      }
     } else if (s === DATA) {
       r[0] = p ? [0, 0, 12, 3.35] : [0, 0, 5.2, 5.5];
       r[9] = p ? [0, 3.35, 12, 1.05] : [0, 5.5, 5.2, 2.5];
@@ -330,7 +317,6 @@ class TenTiles {
     return r;
   }
   tint(s) {
-    const alt = (i) => ((this.ph ? i + Math.floor(i / 2) : i + Math.floor(i / 4)) % 2 ? M : G);
     if (s < 2) return [P, G, K, M, B, M, G, G, G, K];
     if (s < SERVICES)
       return [P, G, ...[2, 3, 4, 5, 6, 7, 8].map((t) => (t === WORK[s - FIRST] ? K : WORK.indexOf(t) % 2 ? M : G)), K];
@@ -339,17 +325,15 @@ class TenTiles {
         on = (t, c) => (SERV[n] === t ? (t === 4 && this.flip ? K : B) : c);
       return [P, on(1, G), G, G, on(4, M), on(5, G), G, G, G, on(9, M)];
     }
-    if (s === INFRA)
-      return [K, ...this.ver.map((v, i) => (this.down[i] ? K : v ? (alt(i) === M ? B2 : B) : alt(i))), K];
+    if (s === ARCH) return [K, B, G, M, B, M, G, B, G, K];
     if (s === DATA) return [P, M, G, M, G, M, G, M, B, K];
     return s === ABOUT ? [P, G, G, G, G, G, G, G, G, B] : [B, G, G, G, G, G, G, G, G, K];
   }
   /* What a tile says never reflows while the tile moves: it is set at the size it will have. */
   sizes() {
     const px = (r) => [(r[2] / 12) * this.W, (r[3] / 8) * this.h],
-      keep = [this.serv, this.gen, this.w];
+      keep = [this.serv, this.gen];
     this.gen = 1;
-    this.w = Array(8).fill(1);
     const set = (t, k, [w, h]) => {
       const c = this.t[t].c[k];
       if (c) {
@@ -359,7 +343,7 @@ class TenTiles {
     };
     const h = this.plan(TOP),
       wk = this.plan(FIRST),
-      inf = this.plan(INFRA),
+      ar = this.plan(ARCH),
       bd = this.plan(DATA),
       ab = this.plan(ABOUT),
       en = this.plan(END);
@@ -370,7 +354,7 @@ class TenTiles {
       set(i, 'build', px(bd[i]));
     }
     set(0, 'work', px(wk[0]));
-    set(0, 'infra', px(inf[0]));
+    set(0, 'arch', px(ar[0]));
     WORK.forEach((t) => set(t, 'big', px(wk[2])));
     this.serv = 0;
     const sv = this.plan(SERVICES);
@@ -379,7 +363,7 @@ class TenTiles {
       set(t, 'serv', px(sv[1]));
       this.t[t].c.serv.firstElementChild.style.width = this.ph ? 'auto' : (2.2 / 12) * this.W - this.W * 0.034 + 'px';
     });
-    [this.serv, this.gen, this.w] = keep;
+    [this.serv, this.gen] = keep;
     this.key = '';
   }
   where(y) {
@@ -409,14 +393,15 @@ class TenTiles {
         : s > SERVICES
           ? 3
           : 0;
+    this.grow = s === ARCH ? JOIN.length * clamp((at.hold - 0.12) / 0.76) : s > ARCH ? JOIN.length : 0;
     this.gen =
-      s > DATA ? 1 : s === DATA ? Math.min(1, 0.12 + at.hold * 1.35) : s === INFRA ? 0.12 * smooth(0.6, 1, q) : 0;
+      s > DATA ? 1 : s === DATA ? Math.min(1, 0.12 + at.hold * 1.35) : s === ARCH ? 0.12 * smooth(0.6, 1, q) : 0;
     const leave = clamp((this.intro - 0.38) / 0.62);
     if (this.intro < 1) {
       s = 0;
       q = leave;
     }
-    this.ops(dt, s, q, k);
+    this.type(s, q);
     const X = this.plan(s),
       Y = q > 0 ? this.plan(s + 1) : X,
       cx = this.tint(s),
@@ -450,7 +435,7 @@ class TenTiles {
       st.zIndex = o ? 3 : 1;
       const a = hex(cx[i]),
         z = hex(cy[i]);
-      if ((s === INFRA || s === SERVICES) && !q) {
+      if (s === SERVICES && !q) {
         T.col = (T.col || a).map((v, j) => mix(v, a[j], k(9)));
         st.backgroundColor = `rgb(${T.col.map(Math.round)})`;
       } else {
@@ -487,7 +472,7 @@ class TenTiles {
     for (const [n, s] of [
       ['hero', TOP],
       ['serv', SERVICES],
-      ['infra', INFRA],
+      ['arch', ARCH],
       ['build', DATA],
       ['about', ABOUT],
       ['end', END],
@@ -538,12 +523,11 @@ class TenTiles {
     if (this.intro < 1) return;
     this.beat = this.calm ? 5.5 : (this.beat + dt) % 9;
     const t = this.beat,
-      n = clamp(Math.floor((t - 0.6) / 0.5), 0, 8);
+      n = clamp(Math.floor((t - 0.4) / 1.2), 0, 5);
     if (n !== this.rn) {
       this.rn = n;
-      this.roll.forEach((m, i) => m.toggleAttribute('data-on', i < n));
-      this.say1.textContent =
-        n === 0 ? 'git push origin main' : n < 8 ? `Rolling out, ${n} of 8` : 'Live, all checks passing';
+      this.grid.forEach((m) => m.toggleAttribute('data-on', +m.dataset.join <= n));
+      this.say1.textContent = n ? `${3 + n} parts, same core` : 'Three parts to start';
     }
     const v = t > 4.5;
     if (v !== this.pv) {
@@ -562,76 +546,9 @@ class TenTiles {
       this.epv.children[1].textContent = b;
     }
   }
-  /* Infrastructure: eight servers share the traffic. Take one down and the others give it their room. */
-  deploy() {
-    this.clk = 0;
-    this.ver.fill(0);
-    this.down.fill(0);
-    this.said('');
-  }
-  said(t) {
-    if (this.tell.textContent !== t) this.tell.textContent = t;
-  }
-  cut(i) {
-    if (this.clk < 4.4 || this.down[i]) return;
-    if (this.down.filter(Boolean).length >= 5) return this.said('Three left. Let the others come back first.');
-    this.down[i] = performance.now() + 6000;
-    this.last = this.city(i);
-    this.said(`${this.last} is down. The others make room.`);
-  }
-  city(i) {
-    return this.t[i + 1].c.infra.firstElementChild.textContent;
-  }
-  ops(dt, s, q, k) {
-    const here = s === INFRA || (s === SERVICES && q > 0.75);
-    if (!here) {
-      if (s < SERVICES || s > DATA) this.clk = -1;
-    } else if (this.clk < 0) this.deploy();
-    if (this.clk < 0) {
-      this.ver.fill(0);
-      this.w.fill(1);
-      this.down.fill(0);
-    } else {
-      const c = (this.clk += this.calm ? 9 : dt);
-      this.ver = this.ver.map((_, i) => +(c > 0.9 + i * 0.4));
-      const n = this.ver.filter(Boolean).length;
-      if (c < 0.9) this.said('git push origin main');
-      else if (c < 4.2) this.said(`Rolling out, ${n} of 8`);
-      else if (!this.live || c < 4.4) {
-        this.live = true;
-        this.said(
-          this.fine
-            ? 'Live, all checks passing. Click a server to take it down.'
-            : 'Live, all checks passing. Tap a server to take it down.',
-        );
-      }
-      const t = performance.now();
-      this.down.forEach((d, i) => {
-        if (d && t > d) {
-          this.down[i] = 0;
-          this.said(
-            this.down.some(Boolean) ? `${this.city(i)} is back.` : `${this.city(i)} is back. All checks passing.`,
-          );
-        }
-      });
-    }
-    this.w = this.w.map((v, i) => {
-      return mix(v, this.down[i] ? 0.2 : 1, k(6));
-    });
-    if (here) {
-      const up = this.down.filter((d) => !d).length;
-      for (let i = 0; i < 8; i++) {
-        const [, sh, st] = this.t[i + 1].c.infra.children,
-          T = this.t[i + 1];
-        T.sh = mix(T.sh ?? 12.5, this.down[i] ? 0 : 100 / up, k(7));
-        const a = this.down[i] ? '' : T.sh.toFixed(1) + '%',
-          b = this.down[i] ? '' : this.ver[i] ? 'of traffic' : 'old version';
-        if (sh.textContent !== a) sh.textContent = a;
-        T.c.infra.toggleAttribute('data-down', !!this.down[i]);
-        if (st.textContent !== b) st.textContent = b;
-      }
-    }
-    const m = Math.round(MODEL.length * clamp((this.gen ?? 0) * 3.4 + (s === INFRA ? q * 0.2 : 0)));
+  /* The example data model types itself out as the Databases section arrives. */
+  type(s, q) {
+    const m = Math.round(MODEL.length * clamp((this.gen ?? 0) * 3.4 + (s === ARCH ? q * 0.2 : 0)));
     if (m !== this.mm) {
       this.mm = m;
       this.pre.textContent = MODEL.slice(0, m);

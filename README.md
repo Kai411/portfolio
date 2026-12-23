@@ -25,7 +25,7 @@ npm run build    # production build in dist/
 - **Portrait:** `public/portrait.webp` (4:5).
 - **Contact:** email and LinkedIn are in the last section. GitHub is hidden for now; add it next to LinkedIn.
 
-The server cities and the deployment in the Architecture section are simulated, and labelled that way on the page. The endpoints and data model in the Databases section are an example.
+The parts in the Architecture section are an example system, labelled that way on the page. The endpoints and data model in the Databases section are an example too.
 
 ## Motion
 
@@ -34,6 +34,6 @@ All in `src/tiles.js`:
 - `plan(s)`: where the ten tiles sit in scene `s`, on a grid 12 across and 8 down. The first value of each pair is the phone layout.
 - `tint(s)`: the colour of each tile in scene `s`.
 - `HOLD` and `MOVE`: how long each scene holds and how long each move takes, in screens of scroll.
-- `deploy`, `cut`, `ops`: the simulated servers. `pieces`: the small working pieces in the hero.
+- `SYSTEM` and `JOIN`: the example system in Architecture, and the order its parts join in. `pieces`: the small working pieces in the hero.
 
 With reduced motion turned on, the tiles follow the scroll directly and nothing plays by itself.
