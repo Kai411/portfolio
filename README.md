@@ -22,6 +22,7 @@ npm run build    # production build in dist/
 
 - **Projects:** `src/projects.js`, up to six. Landscape screenshots (16:10 works best) live in `public/projects/`. Add a `url` to show the live site button, a `result` to lead with a real figure instead of the year, and a `status` for work that is not live yet. The scroll length adjusts to the number of projects.
 - **Everything else:** `index.html`. Each `.t` is one tile; each `.c` inside it is what that tile shows in one section.
+- **Article:** the zoom-out section between Architecture and Process. Its line and text are in `index.html` (`.story`), and `src/article.js` sets them. The type size adjusts to the length; paragraphs marked `data-more` are left out on small screens.
 - **Portrait:** `public/portrait.webp` (4:5).
 - **Contact:** email and LinkedIn are in the last section. GitHub is hidden for now; add it next to LinkedIn.
 
@@ -29,14 +30,15 @@ The parts in the Architecture section are an example system, labelled that way o
 
 ## Motion
 
-All in `src/tiles.js`:
+In `src/tiles.js`, unless it says otherwise:
 
 - `plan(s)`: where the ten tiles sit in scene `s`, on a grid 12 across and 8 down. The first value of each pair is the phone layout.
 - `tint(s)`: the colour of each tile in scene `s`.
 - `HOLD` and `MOVE`: how long each scene holds and how long each move takes, in screens of scroll.
+- `src/article.js`: the zoom, the censored words and the way the article leaves. `draw(z, up)` takes how far the zoom has come and how far the text has left.
 - `SYSTEM` and `JOIN`: the example system in Architecture, and the order its parts join in. `pieces`: the small working pieces in the hero.
 
-With reduced motion turned on, the tiles follow the scroll directly and nothing plays by itself.
+With reduced motion turned on, the tiles follow the scroll directly, nothing plays by itself, and the article is shown whole and only fades.
 
 ## The original design
 

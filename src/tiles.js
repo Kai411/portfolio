@@ -1,4 +1,5 @@
 import { projects } from './projects.js';
+import { Article } from './article.js';
 
 /* Ten flat tiles. One sheet that never leaves the screen: every section is the same tiles in a new plan. */
 const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)),
@@ -35,10 +36,14 @@ const FIRST = 2;
 const LAST = FIRST + N - 1;
 const SERVICES = LAST + 1;
 const ARCH = LAST + 2;
-const PROCESS = LAST + 3;
-const ABOUT = LAST + 4;
-const END = LAST + 5;
-const SCENES = LAST + 6;
+const STORY = LAST + 3;
+const PROCESS = LAST + 4;
+const ABOUT = LAST + 5;
+const END = LAST + 6;
+const SCENES = LAST + 7;
+// The scenes in the menu, in the order of its links. The article is not one of them.
+const MENU = [FIRST, SERVICES, ARCH, PROCESS, ABOUT];
+const CALM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const GO = {
   top: TOP,
   work: FIRST,
@@ -49,8 +54,8 @@ const GO = {
   contact: END,
 };
 // How long each plan holds, in screens of scroll. Between two plans there is one move.
-const HOLD = [0, 0.25, ...Array(N).fill(0.5), 1.8, 1.5, 1.5, 0.6, 0.15];
-const MOVE = [0, 0.95, ...Array(N - 1).fill(0.6), 0.9, 0.9, 0.9, 0.9, 1];
+const HOLD = [0, 0.25, ...Array(N).fill(0.5), 1.8, 1.5, CALM ? 1.4 : 3.4, 1.5, 0.6, 0.15];
+const MOVE = [0, 0.95, ...Array(N - 1).fill(0.6), 0.9, 0.9, 0.9, 0.9, 0.9, 1];
 
 // The big number on a project: its result when there is one, otherwise the year.
 function headline(p) {
@@ -96,7 +101,7 @@ class TenTiles {
   mount() {
     const R = this.root.current;
     WORK.forEach((t, i) => this.$(`.t[data-t="${t}"]`).insertAdjacentHTML('beforeend', projectTile(projects[i], i)));
-    this.calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    this.calm = CALM;
     this.sc = this.$('.scroll');
     this.stage = this.$('.stage');
     this.legal = this.$('.legal');
@@ -105,6 +110,7 @@ class TenTiles {
       i,
       c: Object.fromEntries([...el.children].map((x) => [x.dataset.c, x])),
     }));
+    this.story = new Article(this.$('.story'));
     this.navs = this.$$('.bar nav a');
     this.starts = [0, 0];
     for (let s = 1; s < SCENES - 1; s++) this.starts[s + 1] = this.starts[s] + HOLD[s] + MOVE[s];
@@ -132,6 +138,8 @@ class TenTiles {
       this.$('.run').style.height = this.len * this.H + this.H + 'px';
       this.sizes();
     };
+    // The article is measured in the real font, so it is set again once that has loaded.
+    Promise.all([500, 600].map((w) => document.fonts.load(`${w} 16px "Host Grotesk"`))).then(this.fit, () => {});
     this.ro = new ResizeObserver(this.fit);
     this.ro.observe(R);
     this.fit();
@@ -302,6 +310,24 @@ class TenTiles {
         });
       });
       r[9] = [X, 8, W, 0];
+    } else if (s === STORY) {
+      // One tile takes the whole sheet and pushes the system off the edge.
+      r[0] = [0, 0, 12, 8];
+      r[9] = [0, 8, 12, 0];
+      if (this.leaving) {
+        // Out of sight, the steps of Process line up at the edge they will come in from.
+        const h = (p ? 3.6 : 8) / STEPS.length;
+        STEPS.forEach((t, j) => {
+          r[t] = p ? [0, 9 + j * h, 0, h] : [12, j * h, 0, h];
+        });
+      } else
+        SYSTEM.forEach((row, y) => {
+          const h = 8 / SYSTEM.length;
+          row.forEach((t, x) => {
+            r[t] = p ? [(x * 12) / row.length, 8, 12 / row.length, 0] : [12, y * h, 0, h];
+          });
+        });
+      rest(r);
     } else if (s === PROCESS) {
       r[0] = p ? [0, 0, 12, 3.35] : [0, 0, 5.2, 5.5];
       r[9] = p ? [0, 3.35, 12, 1.05] : [0, 5.5, 5.2, 2.5];
@@ -337,6 +363,7 @@ class TenTiles {
       return [P, on(1, G), G, G, on(4, M), on(5, G), G, G, G, on(9, M)];
     }
     if (s === ARCH) return [K, B, G, M, B, M, G, B, G, K];
+    if (s === STORY) return [P, B, G, M, B, M, G, B, G, K];
     if (s === PROCESS) return [P, M, G, G, M, G, G, G, B, K];
     return s === ABOUT ? [P, G, G, G, G, G, G, G, G, B] : [B, G, G, G, G, G, G, G, G, K];
   }
@@ -364,6 +391,8 @@ class TenTiles {
       set(i, 'end', px(en[i]));
       set(i, 'process', px(bd[i]));
     }
+    set(0, 'story', [this.W, this.h]);
+    this.story.fit(this.W, this.h);
     set(0, 'work', px(wk[0]));
     set(0, 'arch', px(ar[0]));
     WORK.forEach((t) => set(t, 'big', px(wk[2])));
@@ -406,7 +435,8 @@ class TenTiles {
           : 0;
     this.grow = s === ARCH ? JOIN.length * clamp((at.hold - 0.12) / 0.76) : s > ARCH ? JOIN.length : 0;
     this.gen =
-      s > PROCESS ? 1 : s === PROCESS ? Math.min(1, 0.12 + at.hold * 1.35) : s === ARCH ? 0.12 * smooth(0.6, 1, q) : 0;
+      s > PROCESS ? 1 : s === PROCESS ? Math.min(1, 0.12 + at.hold * 1.35) : s === STORY ? 0.12 * smooth(0.6, 1, q) : 0;
+    this.leaving = s === STORY;
     const leave = clamp((this.intro - 0.38) / 0.62);
     if (this.intro < 1) {
       s = 0;
@@ -459,11 +489,15 @@ class TenTiles {
       }
       this.fill(T, i, pos, wk, o);
     });
+    if (Math.abs(pos - STORY) < 0.3) {
+      const into = s < STORY ? 0 : s > STORY ? 1 : at.hold;
+      this.story.draw(clamp((into - 0.03) / 0.61), smooth(0.76, 0.93, into), this.calm);
+    }
     const end = smooth(END - 0.45, END, pos),
       live = pos < 1.4 && this.vis;
     this.show(this.legal, end);
     if (live) this.pieces(dt);
-    const nv = pos < FIRST - 0.4 || pos > END - 0.5 ? -1 : Math.max(0, Math.floor(pos + 0.4) - LAST);
+    const nv = pos < FIRST - 0.4 || pos > END - 0.5 ? -1 : MENU.indexOf(Math.max(FIRST, Math.floor(pos + 0.4)) <= LAST ? FIRST : Math.floor(pos + 0.4));
     if (nv !== this.nv) {
       this.nv = nv;
       this.navs.forEach((a, i) => a.toggleAttribute('data-on', i === nv));
@@ -483,6 +517,7 @@ class TenTiles {
       ['hero', TOP],
       ['serv', SERVICES],
       ['arch', ARCH],
+      ['story', STORY],
       ['process', PROCESS],
       ['about', ABOUT],
       ['end', END],
