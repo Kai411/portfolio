@@ -20,7 +20,7 @@ npm run build    # production build in dist/
 
 ## Content
 
-- **Projects:** `src/projects.js`, up to six. Landscape screenshots (16:10 works best) live in `public/projects/`. Add a `url` to show the live site button, a `result` to lead with a real figure instead of the year, and a `status` for work that is not live yet. The scroll length adjusts to the number of projects.
+- **Projects:** `src/projects.js`, up to six. Landscape screenshots (16:10 works best) live in `public/projects/`. Add a `url` to show the live site button. The scroll length adjusts to the number of projects.
 - **Everything else:** `index.html`. Each `.t` is one tile; each `.c` inside it is what that tile shows in one section.
 - **Portrait:** `public/portrait.webp` (4:5).
 - **Contact:** email and LinkedIn are in the last section. GitHub is hidden for now; add it next to LinkedIn.
