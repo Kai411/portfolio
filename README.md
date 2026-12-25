@@ -6,7 +6,7 @@ Ten flat tiles that never leave the screen. Every section is the same ten tiles 
 
 ## Stack
 
-- [Vite](https://vite.dev) with plain HTML, CSS and JavaScript, no runtime libraries
+- [Vite](https://vite.dev) with plain HTML, CSS and JavaScript, no runtime libraries (GSAP is used only by `/old`)
 - Font: Host Grotesk (Google Fonts)
 - Deploys on Netlify from `main` (see `netlify.toml`)
 
@@ -37,3 +37,7 @@ All in `src/tiles.js`:
 - `SYSTEM` and `JOIN`: the example system in Architecture, and the order its parts join in. `pieces`: the small working pieces in the hero.
 
 With reduced motion turned on, the tiles follow the scroll directly and nothing plays by itself.
+
+## The original design
+
+The first version of the site (dither, GSAP and ASCII scenes) is kept at `/old`. It lives in `old/` with its own copy of the projects and text, so edits to the current site do not change it. It shares the screenshots and portrait in `public/`, and it is the only page that uses GSAP.
