@@ -1,49 +1,57 @@
-// Work shown in the showcase carousel.
-// To add a project: drop a 16:10 screenshot in /public/projects and add an entry.
-// `url` is optional; the Project details button only shows when it is set.
+// Work shown in the project tiles, in order. Up to six.
+// To add a project: drop a landscape screenshot (16:10 works best) in /public/projects and add an entry.
+// `size` is the screenshot's width and height. `url` is optional; the live site button only shows when it is set.
 
 export const projects = [
   {
     name: 'Graphint',
-    category: 'Internal coordination system',
-    desc: 'One place for a team to run projects, tasks, calendars, leave and claims, with live dashboards on how the work is moving.',
+    line: 'An internal system where a team runs its projects, tasks, calendars, leave and claims.',
+    job: 'Give a team one place to run projects, tasks, calendars, leave and claims.',
+    built: 'An internal coordination system with live dashboards on how the work is moving.',
     type: 'Web app',
     year: '2026',
     stack: ['Nuxt', 'Firebase', 'Serverless backend'],
     image: './projects/graphint.webp',
+    size: [1600, 1000],
     alt: 'Graphint dashboard showing team stats, assigned tasks and a calendar',
     url: '',
   },
   {
     name: 'Graphicito',
-    category: 'Landing page',
-    desc: 'A landing page for an app studio, made to say what they build and who trusts them within the first screen.',
+    line: 'A landing page for an app studio that makes its case within the first screen.',
+    job: 'Say what the studio builds, and who trusts them, within the first screen.',
+    built: 'A landing page that opens on one clear line, with the studio’s clients right below it.',
     type: 'Landing page',
     year: '2025',
     stack: ['Nuxt', 'Supabase'],
     image: './projects/graphicito.webp',
+    size: [1600, 825],
     alt: 'Graphicito landing page hero on a dark background',
     url: '',
   },
   {
     name: 'TCGo',
-    category: 'Marketplace for trading card games in Malaysia',
-    desc: 'A marketplace where Malaysian collectors buy, sell and auction cards, with buyer protection and market data processed automatically.',
+    line: 'A marketplace where Malaysian collectors buy, sell and auction trading cards.',
+    job: 'Give Malaysian collectors one place to buy, sell and auction trading cards.',
+    built: 'A marketplace with auctions, buyer protection and market data that is processed automatically.',
     type: 'Marketplace',
     year: '2026',
     stack: ['Nuxt', 'Firebase', 'Supabase', 'Turso', 'Serverless backend'],
     image: './projects/tcgo.webp',
+    size: [1600, 1000],
     alt: 'TCGo marketplace listing trading cards with prices and conditions',
     url: '',
   },
   {
     name: 'Journey in Bloom',
-    category: 'Wedding e-invitation with guest dashboard',
-    desc: 'An invitation told in four GSAP chapters as a plant grows into bloom, run from a dashboard for RSVPs, guest pax, table seating and event-day check-in, at zero operating cost.',
+    line: 'A wedding invitation told in four chapters, with a dashboard behind it for the guest list.',
+    job: 'Invite the guests, track their replies and run the day, at zero operating cost.',
+    built: 'An animated invitation in four chapters, plus a dashboard for RSVPs, guest pax, table seating and event-day check-in.',
     type: 'E-invitation',
     year: '2026',
     stack: ['Vanilla JS', 'GSAP', 'Turso', 'Netlify', 'Google Drive'],
     image: './projects/e-invitation.webp',
+    size: [1600, 1000],
     alt: 'Arched floral invitation card reading A Journey in Bloom above a hand-drawn countryside chapel',
     url: 'https://ryan-crystal-invitation.netlify.app/',
   },

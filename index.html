@@ -5,211 +5,118 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Kai, web developer</title>
   <meta name="description" content="Kai builds web apps from the database up: interface, architecture and data, designed as one thing.">
-  <meta name="theme-color" content="#F5F6F2">
+  <meta name="theme-color" content="#F2F3F5">
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400;500;600;700&amp;display=swap">
   <link rel="stylesheet" href="./src/styles.css">
 </head>
 <body>
-  <a class="skip" href="#main">Skip to content</a>
+  <noscript>
+    <p>Kai, web developer in Kuala Lumpur. This page needs JavaScript to show the work. You can email <a href="mailto:kai4112000@gmail.com">kai4112000@gmail.com</a> or find me on <a href="https://www.linkedin.com/in/seow-kai-sheng-31a02b21b/">LinkedIn</a>.</p>
+  </noscript>
 
-  <header class="site-header">
-    <div class="container header-inner">
-      <a class="brand" href="#top" aria-label="Kai, home">
-        <span class="brand-mark" aria-hidden="true"><span class="brand-body d12"></span><span class="brand-cap d4"></span></span>
-        <span class="brand-name">Kai</span>
-      </a>
-      <nav class="nav" aria-label="Main">
-        <a href="#work">Work</a>
-        <a href="#services">Services</a>
-        <a href="#about">About</a>
-        <a class="btn btn-primary btn-sm" href="#contact">Start a project</a>
+  <!-- Each .t is one of the ten tiles. Each .c inside it is what that tile shows in one section. -->
+  <!-- The project tiles are filled in from src/projects.js. -->
+  <div class="ff">
+    <header class="bar">
+      <a href="#top" data-go="top" class="logo" aria-label="Kai, back to the top">Kai</a>
+      <nav aria-label="Main">
+        <a href="#work" data-go="work">Work</a>
+        <a href="#services" data-go="services">Services</a>
+        <a href="#architecture" data-go="architecture">Architecture</a>
+        <a href="#process" data-go="process">Process</a>
+        <a href="#about" data-go="about">About</a>
       </nav>
-    </div>
-  </header>
+      <a class="talk" href="#contact" data-go="contact">Start a project</a>
+    </header>
 
-  <div id="smooth-wrapper">
-    <div id="smooth-content">
-      <main id="main">
+    <div class="scroll" tabindex="-1"><div class="run"><main class="stage">
 
-        <!-- HERO -->
-        <section id="top" class="hero">
-          <div class="container hero-inner">
-            <div class="hero-floor wire" aria-hidden="true"></div>
-
-            <figure class="hero-figure">
-              <canvas class="db-canvas" role="img" aria-label="A database drawn as a dithered pixel cylinder"></canvas>
-              <svg class="reg reg-a" aria-hidden="true" width="18" height="18" viewBox="0 0 18 18"><path d="M1 6V1h5M12 1h5v5M17 12v5h-5M6 17H1v-5"/></svg>
-              <svg class="reg reg-b" aria-hidden="true" width="18" height="18" viewBox="0 0 18 18"><path d="M1 6V1h5M12 1h5v5M17 12v5h-5M6 17H1v-5"/></svg>
-              <figcaption class="fig-label small">fig. 01<br>kai.db</figcaption>
-            </figure>
-
-            <div class="hero-meta small" data-hero-fade>
-              <span class="ink">Web developer</span>
-              <span>Web apps, web design,</span>
-              <span>architecture, databases</span>
-              <span class="hero-place">Kuala Lumpur, GMT+8</span>
-            </div>
-
-            <div class="hero-copy" data-hero-fade>
-              <p>I build web apps from the database up: interface, architecture and data, designed as one thing.</p>
-              <div class="actions">
-                <a class="btn btn-primary" href="#work">See the work</a>
-                <a class="btn btn-ghost" href="#contact">Say hello</a>
-              </div>
-            </div>
-
-            <h1 class="wordmark"><span class="wordmark-mask"><span class="wordmark-text">Kai</span></span><span class="sr-only">, web developer</span></h1>
-          </div>
-        </section>
-
-        <!-- INTRO -->
-        <section class="intro section-white">
-          <div class="container intro-inner">
-            <p class="lead" data-lines>Most web products break where design, code and data meet. I work across all three, so nothing gets lost in the handoff.</p>
-            <p class="small intro-aside">Building for the web since 2021, from Kuala Lumpur, Malaysia.</p>
-          </div>
-        </section>
-
-        <!-- WORK SHOWCASE -->
-        <section id="work" class="showcase" aria-roledescription="carousel" aria-label="Selected work">
-          <div class="container showcase-top">
-            <div class="showcase-heading">
-              <h2 class="h-sm" data-scramble>Selected work</h2>
-            </div>
-            <span class="counter" aria-hidden="true"><span data-counter-current>01</span> — <span data-counter-total>04</span></span>
-          </div>
-
-          <div class="stage" tabindex="0" aria-describedby="stage-hint">
-            <p class="stage-title" aria-live="polite" data-stage-title>Graphint</p>
-            <div class="track" data-track></div>
-            <div class="stage-controls container">
-              <div class="stage-buttons">
-                <button class="navbtn" type="button" data-prev aria-label="Previous project"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M13 3L6 10l7 7"/></svg></button>
-                <button class="navbtn" type="button" data-next aria-label="Next project"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M7 3l7 7-7 7"/></svg></button>
-              </div>
-              <p id="stage-hint" class="small">Drag, swipe or use the arrow keys.</p>
-            </div>
-          </div>
-
-          <div class="container details" data-details>
-            <div class="details-main">
-              <span class="details-category" data-field="category"></span>
-              <p class="details-desc" data-field="desc"></p>
-              <ul class="tags" data-field-stack aria-label="Built with"></ul>
-              <a class="btn btn-primary" data-field-link href="#work" hidden>Project details</a>
-            </div>
-            <dl class="details-facts">
-              <div><dt class="small">Type</dt><dd data-field="type"></dd></div>
-              <div><dt class="small">Year</dt><dd class="tnum" data-field="year"></dd></div>
-            </dl>
-          </div>
-
-          <noscript>
-            <div class="container small">Turn on JavaScript to browse the work.</div>
-          </noscript>
-        </section>
-
-        <!-- SERVICES -->
-        <section id="services" class="section-white">
-          <div class="container section-pad">
-            <h2 class="h2" data-scramble>What I do</h2>
-            <div class="services">
-              <article class="service" data-rise>
-                <canvas class="svc-art" data-ascii="trees" aria-hidden="true"></canvas>
-                <span class="svc-fig" aria-hidden="true">01 / sakura.wind</span>
-                <div class="svc-copy">
-                  <h3>Web apps</h3>
-                  <p>Products people sign in to and use every day.</p>
-                </div>
-              </article>
-              <article class="service" data-rise>
-                <canvas class="svc-art" data-ascii="meadow" aria-hidden="true"></canvas>
-                <span class="svc-fig" aria-hidden="true">02 / meadow.gust</span>
-                <div class="svc-copy">
-                  <h3>Web design</h3>
-                  <p>Interfaces that are clear first and memorable second.</p>
-                </div>
-              </article>
-              <article class="service" data-rise>
-                <canvas class="svc-art" data-ascii="city" aria-hidden="true"></canvas>
-                <span class="svc-fig" aria-hidden="true">03 / city.grid</span>
-                <div class="svc-copy">
-                  <h3>Architecture</h3>
-                  <p>Systems planned to grow without a rewrite.</p>
-                </div>
-              </article>
-              <article class="service" data-rise>
-                <canvas class="svc-art" data-ascii="rain" aria-hidden="true"></canvas>
-                <span class="svc-fig" aria-hidden="true">04 / rain.pool</span>
-                <div class="svc-copy">
-                  <h3>Databases</h3>
-                  <p>Schemas and queries that stay fast as data grows.</p>
-                </div>
-              </article>
-            </div>
-          </div>
-        </section>
-
-        <!-- ABOUT -->
-        <section id="about">
-          <div class="container section-pad about">
-            <figure class="portrait">
-              <img src="./portrait.webp" alt="Kai standing at a desk at night, sketching in a notebook beside a laptop" width="880" height="1100" data-dither-img>
-            </figure>
-            <div class="about-copy">
-              <h2 class="h2" data-scramble>About</h2>
-              <p>I’m a web developer in Kuala Lumpur and I’ve been building for the web since 2021. The part I enjoy most is the part people never see: the data model, the CMS behind the pages, the backend that keeps everything in sync. I’d like more of that work: web apps, CMS builds and anything with a database at its heart.</p>
-              <div class="stack">
-                <span class="small">Stack</span>
-                <ul class="tags">
-                  <li class="tag">JavaScript</li>
-                  <li class="tag">Nuxt</li>
-                  <li class="tag">Vue</li>
-                  <li class="tag">Firebase</li>
-                  <li class="tag">Supabase</li>
-                  <li class="tag">Turso</li>
-                  <li class="tag">MySQL</li>
-                  <li class="tag">PostgreSQL</li>
-                  <li class="tag">PHP</li>
-                  <li class="tag">Laravel</li>
-                  <li class="tag">Filament</li>
-                  <li class="tag">Capacitor</li>
-                  <li class="tag">GSAP</li>
-                  <li class="tag">Figma</li>
-                </ul>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <!-- CONTACT -->
-        <section id="contact" class="contact">
-          <div class="container contact-inner">
-            <h2 class="contact-title" data-lines-rise>Got something to build?</h2>
-            <p>Tell me what it is and when you need it. I’ll reply with how I’d approach it.</p>
-            <div class="actions">
-              <a class="btn btn-white" href="mailto:kai4112000@gmail.com">Email Kai</a>
-              <a class="link-inverse" href="https://www.linkedin.com/in/seow-kai-sheng-31a02b21b/" target="_blank" rel="noopener">LinkedIn</a>
-            </div>
-          </div>
-          <div class="horizon" aria-hidden="true">
-            <i class="h2b"></i><i class="h4b"></i><i class="h8b"></i><i class="h12b"></i>
-          </div>
-        </section>
-      </main>
-
-      <footer class="site-footer">
-        <div class="container footer-inner small">
-          <span class="ink">Kai, web developer</span>
-          <span>Designed and built by Kai, <span data-year>2026</span></span>
+      <div class="t" data-t="0">
+        <div class="c hero" data-c="hero"><h1>I build web apps from the database up.</h1></div>
+        <div class="c work" data-c="work"><h2>Selected work.</h2><p>An internal system, a landing page, a marketplace and a wedding e-invitation.</p></div>
+        <div class="c serv" data-c="serv"><h2>Web apps, and everything under them.</h2><p>I design the interface, build the backend and plan the data behind it.</p></div>
+        <div class="c arch" data-c="arch">
+          <h2>Architecture that can grow.</h2>
+          <div class="low"><p>I plan systems to grow without a rewrite. The core stays put, and each new part slots in beside it.</p><small>Example system</small></div>
         </div>
-      </footer>
-    </div>
+        <div class="c process" data-c="process">
+          <h2>How I work.</h2>
+          <div class="low"><p>Most web products break where design, code and data meet. I do all three, so nothing gets lost in the handoff.</p></div>
+        </div>
+        <div class="c about" data-c="about">
+          <h2>About</h2>
+          <p>I’m a web developer in Kuala Lumpur and I’ve been building for the web since 2021. I’d like more of the work I enjoy most: web apps, CMS builds and anything with a database at its heart.</p>
+        </div>
+        <div class="c end" data-c="end"><h2>Got something to build?</h2></div>
+      </div>
+
+      <div class="t" data-t="1">
+        <div class="c hero" data-c="hero"><p>I’m Kai, a web developer in Kuala Lumpur. I design the interface, the architecture and the data as one thing.</p></div>
+        <div class="c serv" data-c="serv"><h3>Web apps</h3><p>Products people sign in to and use every day.</p><div class="art app" aria-hidden="true"><div><i></i><i></i><i></i></div></div></div>
+        <div class="c arch" data-c="arch"><span>Interface</span><small>What people see</small></div>
+        <div class="c about face" data-c="about"><img src="./portrait.webp" alt="Kai standing at a desk at night, sketching in a notebook beside a laptop" width="880" height="1100"></div>
+        <div class="c end" data-c="end">
+          <p>Tell me what it is and when you need it. I’ll reply with how I’d approach it.</p>
+          <div class="ways"><a class="mail" href="mailto:kai4112000@gmail.com">kai4112000@gmail.com</a><a class="mail" href="https://www.linkedin.com/in/seow-kai-sheng-31a02b21b/" target="_blank" rel="noopener">LinkedIn</a></div>
+        </div>
+        <div class="c process" data-c="process"><b>Brief</b><p>You tell me what it is. I reply with how I’d approach it.</p></div>
+      </div>
+
+      <div class="t" data-t="2">
+        <button class="c hero" data-c="hero" type="button" data-go="architecture"><span class="lb">Architecture</span><div class="grid"><div><i></i><i data-join="1"></i><i data-join="4"></i></div><div><i></i><i data-join="2"></i><i data-join="5"></i></div><div><i></i><i data-join="3"></i></div></div><span class="say1"></span></button>
+        <div class="c arch" data-c="arch"><span>Dashboard</span></div>
+      </div>
+
+      <div class="t" data-t="3">
+        <button class="c hero" data-c="hero" type="button" data-go="services"><span class="lb">Databases</span><span class="ep"><b>GET</b><em>/guests</em></span></button>
+        <div class="c arch" data-c="arch"><span>Mobile app</span></div>
+        <div class="c process" data-c="process"><b>Plan</b><p>The data and the structure, before any screens.</p></div>
+      </div>
+
+      <div class="t" data-t="4">
+        <a class="c hero" data-c="hero" href="#contact" data-go="contact"><span>Start a project</span></a>
+        <div class="c serv" data-c="serv"><h3>Web design</h3><p>Interfaces that are clear first and memorable second.</p><div class="art ui"><button type="button" role="switch" aria-checked="false" aria-label="Change this tile’s colour" data-do="flip"><i></i></button></div></div>
+        <div class="c arch" data-c="arch"><span>Backend</span><small>The rules</small></div>
+        <div class="c process" data-c="process"><b>Design</b><p>An interface that is clear first and memorable second.</p></div>
+      </div>
+
+      <div class="t" data-t="5">
+        <div class="c hero" data-c="hero"><span class="lb">Web design</span><button type="button" class="sw" role="switch" aria-checked="true" aria-label="Try the switch" data-do="sw"><i></i></button></div>
+        <div class="c serv" data-c="serv"><h3>Architecture</h3><p>Systems planned to grow without a rewrite.</p><div class="art web" aria-hidden="true"><i></i><i></i><i></i><i></i></div></div>
+        <div class="c arch" data-c="arch"><span>Sign-in</span></div>
+      </div>
+
+      <div class="t" data-t="6">
+        <button class="c hero" data-c="hero" type="button" data-go="services"><span class="lb">Web apps</span><div class="ph1"><div><i></i><i></i><i></i><i></i></div><div><i></i><i></i></div></div></button>
+        <div class="c arch" data-c="arch"><span>Payments</span></div>
+        <div class="c process" data-c="process"><b>Build</b><p>Interface, backend and database, built together.</p></div>
+      </div>
+
+      <div class="t" data-t="7">
+        <div class="c hero" data-c="hero"><span class="lb">Guest list</span><div class="bk"><b>1</b><button type="button" data-do="bk" aria-label="Add one to the example guest list"></button></div></div>
+        <div class="c arch" data-c="arch"><span>Database</span><small>The data</small></div>
+      </div>
+
+      <div class="t" data-t="8">
+        <div class="c arch" data-c="arch"><span>File storage</span></div>
+        <div class="c process" data-c="process"><b>Launch</b><p>It goes live, ready for the next part to slot in.</p></div>
+      </div>
+
+      <div class="t" data-t="9">
+        <a class="c hero" data-c="hero" href="#work" data-go="work"><span>See the work</span></a>
+        <div class="c serv" data-c="serv"><h3>Databases</h3><p>Schemas and queries that stay fast as data grows.</p><div class="art shop" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+        <a class="c process" data-c="process" href="#contact" data-go="contact"><small>Step one</small><span>Send me a brief</span></a>
+        <div class="c about" data-c="about"><h3>What I build with</h3><p>JavaScript, Nuxt, Vue, Firebase, Supabase, Turso, MySQL, PostgreSQL, PHP, Laravel, Filament, Capacitor, GSAP and Figma.</p></div>
+        <a class="c end" data-c="end" href="mailto:kai4112000@gmail.com"><span>Email Kai</span></a>
+      </div>
+
+      <footer class="legal"><span>©<span data-year>2026</span> Kai</span><a href="#top" data-go="top">Back to the top</a></footer>
+    </main></div></div>
   </div>
 
-  <script type="module" src="./src/main.js"></script>
+  <script type="module" src="./src/tiles.js"></script>
 </body>
 </html>

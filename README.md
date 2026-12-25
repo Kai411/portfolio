@@ -2,13 +2,12 @@
 
 Personal portfolio site for Kai, web developer (web apps, web design, architecture, databases).
 
-Light, flat design with one loud idea: 1-bit ordered dither in a single electric blue. The hero is a live dithered database drawn on canvas, and the work showcase is a curved carousel where side projects fall back to dithered pixels.
+Ten flat tiles that never leave the screen. Every section is the same ten tiles in a new plan, and scrolling moves them from one plan to the next. Three neutrals and one blue; any other colour comes from a project's own screenshot.
 
 ## Stack
 
-- [Vite](https://vite.dev) with plain HTML, CSS and JavaScript
-- [GSAP](https://gsap.com) 3.15: ScrollTrigger, ScrollSmoother, SplitText, ScrambleText, Draggable
-- Fonts: Archivo and IBM Plex Mono (Google Fonts)
+- [Vite](https://vite.dev) with plain HTML, CSS and JavaScript, no runtime libraries
+- Font: Host Grotesk (Google Fonts)
 - Deploys on Netlify from `main` (see `netlify.toml`)
 
 ## Run it
@@ -21,18 +20,20 @@ npm run build    # production build in dist/
 
 ## Content
 
-- **Projects:** `src/projects.js`. Screenshots (16:10 works best) live in `public/projects/`. Add a `url` to show the Project details button.
-- **Portrait:** `public/portrait.webp` (4:5). Any photo gets dithered automatically as it scrolls in.
-- **Contact:** email and LinkedIn are in the contact section. GitHub is hidden for now; add it next to LinkedIn.
+- **Projects:** `src/projects.js`, up to six. Landscape screenshots (16:10 works best) live in `public/projects/`. Add a `url` to show the live site button. The scroll length adjusts to the number of projects.
+- **Everything else:** `index.html`. Each `.t` is one tile; each `.c` inside it is what that tile shows in one section.
+- **Portrait:** `public/portrait.webp` (4:5).
+- **Contact:** email and LinkedIn are in the last section. GitHub is hidden for now; add it next to LinkedIn.
+
+The parts in the Architecture section are an example system, labelled that way on the page.
 
 ## Motion
 
-- Load: the database resolves from scattered pixels, then the wordmark rises.
-- Hero scroll: the database's disks split apart and the light turns (scrubbed).
-- Headings decode once with a short scramble.
-- The intro statement lights up line by line as you read.
-- Work: drag, swipe, arrow keys or buttons. The centred card develops from dither into the real screenshot.
-- The about portrait develops through the dither steps as it scrolls in.
-- The contact block's dither horizon rises with the scroll.
+All in `src/tiles.js`:
 
-Smooth scrolling runs only on mouse and trackpad devices. With reduced motion turned on, everything shows in its finished state.
+- `plan(s)`: where the ten tiles sit in scene `s`, on a grid 12 across and 8 down. The first value of each pair is the phone layout.
+- `tint(s)`: the colour of each tile in scene `s`.
+- `HOLD` and `MOVE`: how long each scene holds and how long each move takes, in screens of scroll.
+- `SYSTEM` and `JOIN`: the example system in Architecture, and the order its parts join in. `pieces`: the small working pieces in the hero.
+
+With reduced motion turned on, the tiles follow the scroll directly and nothing plays by itself.
