@@ -52,13 +52,20 @@ const GO = {
 const HOLD = [0, 0.25, ...Array(N).fill(0.5), 1.8, 1.5, 1.5, 0.6, 0.15];
 const MOVE = [0, 0.95, ...Array(N - 1).fill(0.6), 0.9, 0.9, 0.9, 0.9, 1];
 
+// The big number on a project: its result when there is one, otherwise the year.
+function headline(p) {
+  const [big, ...notes] = p.result ? [p.result.figure, p.result.text, `${p.type}, ${p.year}`] : [p.year, p.type];
+  if (p.status) notes.push(p.status);
+  return `<div class="res${notes.length > 1 ? ' long' : ''}"><b>${big}</b>${notes.map((n) => `<small>${n}</small>`).join('')}</div>`;
+}
+
 function projectTile(p, i) {
   const live = p.url ? `<a class="btn" href="${p.url}" target="_blank" rel="noopener">Open the live site</a>` : '';
   return `<button class="c slim" data-c="slim" type="button" data-go="${FIRST + i}"><span>${p.name}</span></button>
 <div class="c big" data-c="big">
   <h3>${p.name}</h3>
   <div class="card"><img src="${p.image}" alt="${p.alt}" width="${p.size[0]}" height="${p.size[1]}"></div>
-  <div class="base"><p>${p.line}</p><div class="res"><b>${p.year}</b><small>${p.type}</small></div><button type="button" class="btn" data-do="open">See details</button></div>
+  <div class="base"><p>${p.line}</p>${headline(p)}<button type="button" class="btn" data-do="open">See details</button></div>
   <div class="more">
     <div><h4>The job</h4><p>${p.job}</p></div>
     <div><h4>What I built</h4><p>${p.built}</p></div>
