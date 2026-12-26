@@ -7,9 +7,8 @@
   <meta name="description" content="Kai builds web apps from the database up: interface, architecture and data, designed as one thing.">
   <meta name="theme-color" content="#F5F6F2">
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+  <link rel="preload" href="./src/fonts/plex-mono-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="./src/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="./src/styles.css">
 </head>
 <body>
@@ -157,7 +156,7 @@
         <section id="about">
           <div class="container section-pad about">
             <figure class="portrait">
-              <img src="/portrait.webp" alt="Kai standing at a desk at night, sketching in a notebook beside a laptop" width="880" height="1100" data-dither-img>
+              <img src="/portrait.webp" alt="Kai standing at a desk at night, sketching in a notebook beside a laptop" width="880" height="1100" loading="lazy" decoding="async" data-dither-img>
             </figure>
             <div class="about-copy">
               <h2 class="h2" data-scramble>About</h2>

@@ -1,6 +1,8 @@
 /* The article: one line in ink, set in the middle of a page of grey newsprint.
    Scrolling zooms out from the line while the words around it turn from censored nonsense into the real text.
-   The text itself lives in index.html (.copy); this only sets it on a canvas, word by word. */
+   The text itself lives in index.html (.copy); this only sets it, word by word.
+   On a phone every word is an SVG element on one sheet that the browser zooms, so a frame costs only the words that change.
+   On larger screens, where the sheet would be too big to keep, each frame is drawn on a canvas. */
 const GREY = '#8A91A5',
   BAR = '#D3D7DF',
   FACE = '"Host Grotesk", system-ui, sans-serif';
@@ -9,6 +11,9 @@ const NOISE =
   'a of it so an if up owl tin jam fog elm moth kelp lamp oats dusk pear velvet anchor walnut button pigeon marble teapot lantern gravel mitten harbour cactus thimble orchard biscuit saddle trombone umbrella cinnamon porcelain telescope marmalade chandelier wheelbarrow hippopotamus'.split(
     ' ',
   );
+const SVG = 'http://www.w3.org/2000/svg';
+// The sheet is made of strips, one below the other. The browser repaints only the strips with a change on them.
+const STRIPS = 8;
 const clamp = (v, a = 0, b = 1) => Math.min(Math.max(v, a), b),
   smooth = (a, b, v) => {
     const t = clamp((v - a) / (b - a));
@@ -25,6 +30,11 @@ export class Article {
     this.line = el.querySelector('h2');
     this.canvas = el.querySelector('canvas');
     this.ctx = this.canvas.getContext('2d');
+    this.sheet = document.createElement('div');
+    this.sheet.className = 'sheet';
+    this.sheet.setAttribute('aria-hidden', 'true');
+    this.idle = 0;
+    this.canvas.after(this.sheet);
     // Every word in order. Paragraphs marked data-more are left out where there is no room for them.
     const read = (all) =>
       [...el.querySelectorAll('.copy > *')]
@@ -158,59 +168,154 @@ export class Article {
         .sort((a, b) => b.w - a.w)
         .slice(0, 4);
       // A little over half the words start under a bar. The rest start as the wrong word.
-      o.wrong = dice(i) > 0.55 && near.length ? near[Math.floor(dice(i + 0.5) * near.length)].t : '';
+      const pick = dice(i) > 0.55 && near.length ? near[Math.floor(dice(i + 0.5) * near.length)] : null;
+      o.wrong = pick ? pick.t : '';
+      o.squeeze = pick && pick.w > o.w ? o.w / pick.w : 1; // so a wrong word never runs into the next one
       // Words clear from the middle outwards, each just after it comes into view.
       o.at = 0.14 + 0.52 * (Math.hypot(o.x + o.w / 2 - W / 2, o.y - H / 2) / far) + 0.2 * dice(i + 0.25);
     });
     const dpr = Math.min(devicePixelRatio || 1, 2);
     this.dpr = dpr;
-    this.canvas.width = Math.round(W * dpr);
-    this.canvas.height = Math.round(H * dpr);
     this.z = -1;
     this.up = -1;
+    this.phone = W < 760;
+    this.canvas.hidden = this.phone;
+    this.canvas.width = this.phone ? 0 : Math.round(W * dpr);
+    this.canvas.height = this.phone ? 0 : Math.round(H * dpr);
+    this.sheet.replaceChildren();
+    this.ready = false;
+    this.turn = 0;
+    // Set the sheet while nothing else is going on, so it is there before anyone scrolls to it.
+    if (this.phone && !this.idle)
+      this.idle = (window.requestIdleCallback || setTimeout)(() => {
+        this.idle = 0;
+        if (this.phone && !this.ready) this.lay();
+      });
+  }
+
+  // Puts every word on the sheet at the size it has when the page is zoomed in. From there it only ever shrinks.
+  lay() {
+    const { zoom, size, W, H, sheet } = this,
+      at = (v) => (v * zoom).toFixed(2),
+      add = (tag, x, y) => {
+        const el = document.createElementNS(SVG, tag);
+        el.setAttribute('x', at(x));
+        el.setAttribute('y', at(y));
+        strip.append(el);
+        return el;
+      },
+      strips = Array.from({ length: STRIPS }, () => document.createElementNS(SVG, 'svg'));
+    let strip;
+    this.ready = true;
+    sheet.style.width = W * zoom + 'px';
+    sheet.style.height = H * zoom + 'px';
+    sheet.style.fontSize = size * zoom + 'px';
+    for (const o of this.words) {
+      o.strip = Math.floor(clamp(o.y / H, 0, 0.999) * STRIPS);
+      strip = strips[o.strip];
+      o.p = -1;
+      o.shown = null;
+      // Both words are there from the start and take turns, so no text is set again while scrolling.
+      o.els = [o.wrong, o.t].map((t, i) => {
+        if (!t) return null;
+        const el = add('text', o.x, o.y + size * 0.34);
+        el.textContent = t;
+        if (o.head) el.setAttribute('class', 'head');
+        if (!i && o.squeeze < 1) {
+          el.setAttribute('textLength', at(o.w));
+          el.setAttribute('lengthAdjust', 'spacingAndGlyphs');
+        }
+        return el;
+      });
+      o.bar = add('rect', o.x, o.y - size * 0.52);
+      o.bar.setAttribute('height', at(size * 1.04));
+      this.change(o, 0);
+    }
+    sheet.replaceChildren(...strips);
+  }
+
+  // One word on the sheet. p: 0 censored, 1 the right word.
+  change(o, p) {
+    o.p = p;
+    const { zoom } = this,
+      { a, b } = this.state(o, p),
+      shown = a < 1 ? 0 : b > 0 ? 1 : -1; // the wrong word, the right one, or neither
+    if (shown !== o.shown) {
+      o.shown = shown;
+      o.els.forEach((el, i) => el && el.setAttribute('visibility', i === shown ? 'inherit' : 'hidden'));
+    }
+    if (b) o.bar.setAttribute('x', ((o.x + o.w * b) * zoom).toFixed(2));
+    o.bar.setAttribute('width', (o.w * (a - b) * zoom).toFixed(2));
+  }
+
+  // A wrong word is struck out first (a). Then the bar pulls away (b) and the right word is under it.
+  state(o, p) {
+    return o.wrong ? { a: clamp(p * 2), b: clamp(p * 2 - 1) } : { a: 1, b: p };
+  }
+
+  // One word on the canvas.
+  word(o, p) {
+    const { ctx, size } = this,
+      tall = size * 1.04,
+      { a, b } = this.state(o, p);
+    if (a < 1 || b > 0) {
+      if (o.head !== this.head) {
+        this.head = o.head;
+        this.font(size, o.head);
+      }
+      ctx.fillStyle = GREY;
+      ctx.fillText(a < 1 ? o.wrong : o.t, o.x, o.y + size * 0.34, a < 1 ? o.w : undefined);
+    }
+    if (a > 0 && b < 1) {
+      ctx.fillStyle = BAR;
+      ctx.fillRect(o.x + o.w * b, o.y - tall / 2, o.w * (a - b), tall);
+    }
   }
 
   // z: 0 zoomed in and censored, 1 the whole article. up: 0 in place, 1 gone.
+  // Returns false while some words still have to catch up.
   draw(z, up, calm) {
     if (calm) z = 1;
-    if (up !== this.up) {
-      this.up = up;
-      this.canvas.style.opacity = clamp(1 - up * 1.25);
-      this.canvas.style.transform = calm ? '' : `translate3d(0,${-up * this.H * 0.6}px,0)`;
-    }
-    if (z === this.z) return;
-    this.z = z;
-    const { ctx, W, H, dpr, size } = this,
+    const { ctx, W, H, dpr, size, phone } = this,
       s = Math.pow(this.zoom, 1 - smooth(0, 1, z)), // an even zoom: the same ratio for the same scroll
-      k = s * dpr,
-      ox = (W / 2) * (1 - s),
+      zoomed = z !== this.z,
+      page = phone ? this.sheet : this.canvas;
+    if (zoomed || up !== this.up) {
+      page.style.opacity = clamp(1 - up * 1.25);
+      const lift = calm ? 0 : -up * H * 0.6;
+      page.style.transform = phone
+        ? `translate3d(-50%,-50%,0) translateY(${lift}px) scale(${s / this.zoom})`
+        : `translate3d(0,${lift}px,0)`;
+      if (zoomed) this.line.style.transform = `translate(-50%,-50%) scale(${s})`;
+      this.z = z;
+      this.up = up;
+    }
+    if (phone && !this.ready) this.lay();
+    if (phone) {
+      // The zoom moves on every frame. The strips take turns, half of them on each.
+      let late = false;
+      this.turn = 1 - this.turn;
+      for (const o of this.words) {
+        const p = clamp((z - o.at) / 0.13);
+        if (p === o.p) continue;
+        if (o.strip % 2 === this.turn) this.change(o, p);
+        else late = true;
+      }
+      return !late;
+    }
+    if (!zoomed) return true;
+    const ox = (W / 2) * (1 - s),
       oy = (H / 2) * (1 - s);
-    this.line.style.transform = `translate(-50%,-50%) scale(${s})`;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
-    ctx.setTransform(k, 0, 0, k, ox * dpr, oy * dpr);
+    ctx.setTransform(s * dpr, 0, 0, s * dpr, ox * dpr, oy * dpr);
     ctx.textBaseline = 'alphabetic';
-    let head = null;
-    const tall = size * 1.04;
+    this.head = null;
     for (const o of this.words) {
       if ((o.x + o.w) * s + ox < 0 || o.x * s + ox > W || (o.y + size) * s + oy < 0 || (o.y - size) * s + oy > H)
         continue;
-      if (o.head !== head) {
-        head = o.head;
-        this.font(size, head);
-      }
-      const p = clamp((z - o.at) / 0.13),
-        // A wrong word is struck out first. Then the bar pulls away and the right word is under it.
-        a = o.wrong ? clamp(p * 2) : 1,
-        b = o.wrong ? clamp(p * 2 - 1) : p;
-      if (a < 1 || b > 0) {
-        ctx.fillStyle = GREY;
-        ctx.fillText(a < 1 ? o.wrong : o.t, o.x, o.y + size * 0.34, a < 1 ? o.w : undefined);
-      }
-      if (a > 0 && b < 1) {
-        ctx.fillStyle = BAR;
-        ctx.fillRect(o.x + o.w * b, o.y - tall / 2, o.w * (a - b), tall);
-      }
+      this.word(o, clamp((z - o.at) / 0.13));
     }
+    return true;
   }
 }

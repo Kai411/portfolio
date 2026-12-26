@@ -3,6 +3,7 @@
 // `size` is the screenshot's width and height. `url` is optional; the live site button only shows when it is set.
 // `result` is optional: a real figure and what it counts. It takes the place of the year as the big number.
 // `status` is optional: a short note shown under the type, for work that is not live yet.
+// `small` is optional: the widths of smaller copies for phones, saved beside the screenshot as name-800.webp and so on.
 
 export const projects = [
   {
@@ -15,6 +16,7 @@ export const projects = [
     result: { figure: '100+', text: 'tasks handled in 60 days, across 17 projects' },
     stack: ['Nuxt', 'Firebase', 'Serverless backend'],
     image: './projects/graphint.webp',
+    small: [800, 1200],
     size: [1600, 1000],
     alt: 'Graphint dashboard showing team stats, assigned tasks and a calendar',
     url: '',
@@ -28,6 +30,7 @@ export const projects = [
     year: '2025',
     stack: ['Nuxt', 'Supabase'],
     image: './projects/graphicito.webp',
+    small: [800, 1200],
     size: [1600, 825],
     alt: 'Graphicito landing page hero on a dark background',
     url: '',
@@ -42,6 +45,7 @@ export const projects = [
     status: 'Not launched to the public yet',
     stack: ['Nuxt', 'Firebase', 'Supabase', 'Turso', 'Serverless backend'],
     image: './projects/tcgo.webp',
+    small: [800, 1200],
     size: [1600, 1000],
     alt: 'TCGo marketplace listing trading cards with prices and conditions',
     url: '',
@@ -56,6 +60,7 @@ export const projects = [
     // Result pending: add `result` here once Kai has the figures.
     stack: ['Vanilla JS', 'GSAP', 'Turso', 'Netlify', 'Google Drive'],
     image: './projects/e-invitation.webp',
+    small: [800, 1200],
     size: [1600, 1000],
     alt: 'Arched floral invitation card reading A Journey in Bloom above a hand-drawn countryside chapel',
     url: 'https://ryan-crystal-invitation.netlify.app/',

@@ -69,7 +69,7 @@ async function run(url) {
     at = marks.map((e) => e.ts).sort((a, b) => a - b),
     work = Array(at.length).fill(0);
   let i = 0;
-  for (const e of main.filter((e) => e.name.endsWith('RunTask')).sort((a, b) => a.ts - b.ts)) {
+  for (const e of main.filter((e) => e.name === 'RunTask').sort((a, b) => a.ts - b.ts)) {
     while (i < at.length - 1 && at[i + 1] < e.ts) i++;
     // The task that holds the mark starts just before it.
     const j = i + 1 < at.length && at[i + 1] < e.ts + e.dur ? i + 1 : i;

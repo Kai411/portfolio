@@ -1,6 +1,7 @@
 // Work shown in the showcase carousel.
 // To add a project: drop a 16:10 screenshot in /public/projects and add an entry.
 // `url` is optional; the Project details button only shows when it is set.
+// `small` is optional: the widths of smaller copies for phones, saved beside the screenshot as name-800.webp and so on.
 
 export const projects = [
   {
@@ -11,6 +12,7 @@ export const projects = [
     year: '2026',
     stack: ['Nuxt', 'Firebase', 'Serverless backend'],
     image: '../projects/graphint.webp',
+    small: [800, 1200],
     alt: 'Graphint dashboard showing team stats, assigned tasks and a calendar',
     url: '',
   },
@@ -22,6 +24,7 @@ export const projects = [
     year: '2025',
     stack: ['Nuxt', 'Supabase'],
     image: '../projects/graphicito.webp',
+    small: [800, 1200],
     alt: 'Graphicito landing page hero on a dark background',
     url: '',
   },
@@ -33,6 +36,7 @@ export const projects = [
     year: '2026',
     stack: ['Nuxt', 'Firebase', 'Supabase', 'Turso', 'Serverless backend'],
     image: '../projects/tcgo.webp',
+    small: [800, 1200],
     alt: 'TCGo marketplace listing trading cards with prices and conditions',
     url: '',
   },
@@ -44,6 +48,7 @@ export const projects = [
     year: '2026',
     stack: ['Vanilla JS', 'GSAP', 'Turso', 'Netlify', 'Google Drive'],
     image: '../projects/e-invitation.webp',
+    small: [800, 1200],
     alt: 'Arched floral invitation card reading A Journey in Bloom above a hand-drawn countryside chapel',
     url: 'https://ryan-crystal-invitation.netlify.app/',
   },
