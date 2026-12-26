@@ -1,3 +1,13 @@
+/* Served from here, not from Google, so the first paint waits for nobody else. Latin only. */
+@font-face {
+  font-family: 'Host Grotesk';
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('./fonts/host-grotesk.woff2') format('woff2');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC,
+    U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
 body {
   margin: 0;
   background: #f2f3f5;
@@ -426,6 +436,85 @@ a.process span {
 .t .process > b {
   font-size: inherit;
   letter-spacing: inherit;
+}
+/* The article: a page of grey text around one line. See src/article.js. */
+.story {
+  overflow: hidden;
+  /* Painted ahead of time, not in the frame where it comes in. */
+  will-change: opacity;
+  /* Its own colour, so the page inside is left alone when the tile turns light or dark. */
+  color: var(--ink);
+}
+.story canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.story canvas[hidden] {
+  display: none;
+}
+/* The same page as elements, for phones. The colours match the ones in src/article.js. */
+.sheet {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  will-change: transform;
+  /* Stays laid out while the section is hidden, which its opacity takes care of. Otherwise it all has to be
+     worked out in the one frame where the section comes in. */
+  visibility: visible;
+  pointer-events: none;
+  letter-spacing: 0;
+  /* Words keep their exact measured width instead of being rounded to whole pixels. */
+  text-rendering: geometricPrecision;
+}
+.sheet svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.sheet text {
+  fill: #8a91a5;
+}
+.sheet .head {
+  font-weight: 600;
+}
+.sheet rect {
+  fill: var(--steel);
+}
+.story h2 {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  font-size: min(4cqw, 7.6cqh);
+  letter-spacing: -0.055em;
+  line-height: 0.95;
+  text-align: center;
+  white-space: nowrap;
+}
+.story .slimline {
+  display: none;
+}
+/* Read by screen readers and by the canvas, which sets the same words on the page. */
+.story .copy {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+@container (max-width: 999px) {
+  .story h2 {
+    font-size: min(9cqw, 8.6cqh);
+  }
+  .story .slimline {
+    display: inline;
+  }
+  .story .wideline {
+    display: none;
+  }
 }
 div.about {
   display: flex;

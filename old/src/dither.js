@@ -7,25 +7,41 @@ const BAYER = [
   3, 11, 1, 9,
   15, 7, 13, 5,
 ];
-const threshold = (cx, cy) => (BAYER[(cy & 3) * 4 + (cx & 3)] + 0.5) / 16;
+const LEVEL = BAYER.map((v) => (v + 0.5) / 16);
 
 function cssVar(name, fallback) {
   const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
   return v || fallback;
 }
 
-function fitCanvas(canvas) {
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  const rect = canvas.getBoundingClientRect();
-  const w = Math.max(1, Math.round(rect.width));
-  const h = Math.max(1, Math.round(rect.height));
-  if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
-    canvas.width = Math.round(w * dpr);
-    canvas.height = Math.round(h * dpr);
+// A CSS colour as one pixel of an ImageData, read as a 32-bit number.
+function pixel(color) {
+  const ctx = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+  ctx.fillStyle = color;
+  ctx.fillRect(0, 0, 1, 1);
+  return new Uint32Array(ctx.getImageData(0, 0, 1, 1).data.buffer)[0];
+}
+
+// The canvas holds one pixel per dither cell and the browser scales it up with hard edges,
+// so a frame is one small image instead of thousands of rectangles.
+class Grid {
+  constructor(canvas) {
+    this.canvas = canvas;
+    this.ctx = canvas.getContext('2d');
+    canvas.style.imageRendering = 'pixelated';
   }
-  const ctx = canvas.getContext('2d');
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  return { ctx, w, h };
+
+  size(cols, rows) {
+    if (this.image && this.image.width === cols && this.image.height === rows) return;
+    this.canvas.width = cols;
+    this.canvas.height = rows;
+    this.image = this.ctx.createImageData(cols, rows);
+    this.px = new Uint32Array(this.image.data.buffer);
+  }
+
+  show() {
+    this.ctx.putImageData(this.image, 0, 0);
+  }
 }
 
 /**
@@ -37,8 +53,15 @@ export class DitherDatabase {
     this.canvas = canvas;
     this.params = { resolve: 1, gap: 0, light: -0.55, cell: 3 };
     this.color = cssVar('--accent', '#3A3DFF');
+    this.ink = pixel(this.color);
+    this.grid = new Grid(canvas);
     this.queued = false;
-    this.ro = new ResizeObserver(() => this.draw());
+    this.w = 0;
+    this.ro = new ResizeObserver(([e]) => {
+      this.w = e.contentRect.width;
+      this.h = e.contentRect.height;
+      this.draw();
+    });
     this.ro.observe(canvas);
   }
 
@@ -56,70 +79,50 @@ export class DitherDatabase {
     });
   }
 
-  // Brightness 0..1 for a point, or -1 when it is empty space.
-  sample(x, y, g) {
-    const { cx, r, ry, top, diskH, disks, gap, light } = g;
-    const u = (x - cx) / r;
-    if (u < -1 || u > 1) return -1;
-    const arc = ry * Math.sqrt(1 - u * u); // vertical offset of the ellipse edge at this x
-    for (let k = 0; k < disks; k++) {
-      const yTop = top + k * (diskH + gap);
-      // top cap of disk k (ellipse)
-      const dy = (y - yTop) / ry;
-      if (u * u + dy * dy <= 1) {
-        // cap: lit evenly, a touch brighter toward the light
-        return 0.42 + 0.18 * Math.max(0, -Math.sin(light) * u + 0.3);
-      }
-      // body of disk k: between front edge of top cap and front edge of bottom
-      if (y > yTop + arc && y <= yTop + diskH + arc) {
-        // a dark seam where one disk meets the next
-        if (k < disks - 1 && y > yTop + diskH + arc - 5) return 0;
-        const theta = Math.asin(u);
-        const lambert = Math.max(0, Math.cos(theta - light));
-        const rim = 1 - Math.pow(Math.abs(u), 8) * 0.5;
-        return Math.min(1, (0.08 + 0.92 * lambert) * rim);
-      }
-    }
-    return -1;
-  }
-
   draw() {
-    const { ctx, w, h } = fitCanvas(this.canvas);
-    const p = this.params;
-    ctx.clearRect(0, 0, w, h);
-    ctx.fillStyle = this.color;
+    const { w, h, grid, ink, params: p } = this;
+    if (!w) return;
+    const cell = Math.max(2, Math.round(p.cell));
+    const cols = Math.ceil(w / cell);
+    const rows = Math.ceil(h / cell);
+    grid.size(cols, rows);
+    const { px } = grid;
+    px.fill(0);
 
     const r = w * 0.36;
     const ry = r * 0.24;
     const disks = 3;
-    const gap = p.gap;
-    const diskH = (h * 0.62 - gap * (disks - 1)) / disks;
-    const geo = {
-      cx: w / 2,
-      r,
-      ry,
-      top: h * 0.14 - gap * 0.5,
-      diskH: Math.max(20, diskH),
-      disks,
-      gap,
-      light: p.light,
-    };
-
-    const cell = Math.max(2, Math.round(p.cell));
-    const cols = Math.ceil(w / cell);
-    const rows = Math.ceil(h / cell);
+    const { gap, light } = p;
+    const diskH = Math.max(20, (h * 0.62 - gap * (disks - 1)) / disks);
+    const top = h * 0.14 - gap * 0.5;
     const res = p.resolve;
-    for (let j = 0; j < rows; j++) {
-      const y = j * cell + cell / 2;
-      for (let i = 0; i < cols; i++) {
-        const x = i * cell + cell / 2;
-        const b = this.sample(x, y, geo);
-        if (b < 0) continue;
-        // unresolved: only the brightest pixels show; resolve fills in the rest
-        const v = b * res + (1 - res) * b * b * 0.4;
-        if (v > threshold(i, j)) ctx.fillRect(i * cell, j * cell, cell, cell);
+    // unresolved: only the brightest pixels show; resolve fills in the rest
+    const develop = (b) => b * res + (1 - res) * b * b * 0.4;
+    for (let i = 0; i < cols; i++) {
+      const u = (i * cell + cell / 2 - w / 2) / r;
+      if (u < -1 || u > 1) continue;
+      // Everything but the height is the same all the way down a column.
+      const arc = ry * Math.sqrt(1 - u * u); // vertical offset of the ellipse edge at this x
+      // cap: lit evenly, a touch brighter toward the light
+      const cap = develop(0.42 + 0.18 * Math.max(0, -Math.sin(light) * u + 0.3));
+      const lambert = Math.max(0, Math.cos(Math.asin(u) - light));
+      const rim = 1 - Math.pow(Math.abs(u), 8) * 0.5;
+      const body = develop(Math.min(1, (0.08 + 0.92 * lambert) * rim));
+      for (let j = 0; j < rows; j++) {
+        const y = j * cell + cell / 2;
+        for (let k = 0; k < disks; k++) {
+          const yTop = top + k * (diskH + gap);
+          let v = -1;
+          if (Math.abs(y - yTop) <= arc) v = cap; // the ellipse on top of the disk
+          else if (y > yTop + arc && y <= yTop + diskH + arc)
+            v = k < disks - 1 && y > yTop + diskH + arc - 5 ? 0 : body; // a dark seam where one disk meets the next
+          if (v < 0) continue;
+          if (v > LEVEL[(j & 3) * 4 + (i & 3)]) px[j * cols + i] = ink;
+          break;
+        }
       }
     }
+    grid.show();
   }
 }
 
@@ -131,21 +134,25 @@ export class DitherImage {
     this.img = img;
     this.canvas = canvas;
     this.cell = cell;
-    this.ink = cssVar(ink, '#3A3DFF');
-    this.paper = cssVar(paper, '#FFFFFF');
+    this.ink = pixel(cssVar(ink, '#3A3DFF'));
+    this.paper = pixel(cssVar(paper, '#FFFFFF'));
+    this.grid = new Grid(canvas);
     this.luma = null;
     this.amount = 0;
     this.ready = false;
-    const go = () => this.prepare();
+    // Decode first and wait for a quiet moment, so several images arriving together do not hold up the page.
+    const idle = window.requestIdleCallback || setTimeout;
+    const go = () => img.decode().catch(() => {}).then(() => idle(() => this.prepare(), { timeout: 1000 }));
     if (img.complete && img.naturalWidth) go();
     else img.addEventListener('load', go, { once: true });
-    this.ro = new ResizeObserver(() => this.prepare());
+    this.ro = new ResizeObserver(() => this.ready && this.prepare());
     this.ro.observe(canvas);
   }
 
   prepare() {
     if (!this.img.naturalWidth) return;
-    const { w, h } = fitCanvas(this.canvas);
+    const { offsetWidth: w, offsetHeight: h } = this.canvas;
+    if (!w || (this.ready && w === this.w && h === this.h)) return;
     const cols = Math.ceil(w / this.cell);
     const rows = Math.ceil(h / this.cell);
     const off = document.createElement('canvas');
@@ -153,12 +160,9 @@ export class DitherImage {
     off.height = rows;
     const octx = off.getContext('2d', { willReadFrequently: true });
     // object-fit: cover
-    const ir = this.img.naturalWidth / this.img.naturalHeight;
-    const cr = cols / rows;
-    let sw = this.img.naturalWidth, sh = this.img.naturalHeight, sx = 0, sy = 0;
-    if (ir > cr) { sw = sh * cr; sx = (this.img.naturalWidth - sw) / 2; }
-    else { sh = sw / cr; sy = (this.img.naturalHeight - sh) / 2; }
-    octx.drawImage(this.img, sx, sy, sw, sh, 0, 0, cols, rows);
+    const { naturalWidth: iw, naturalHeight: ih } = this.img;
+    const k = Math.max(cols / iw, rows / ih);
+    octx.drawImage(this.img, (cols - iw * k) / 2, (rows - ih * k) / 2, iw * k, ih * k);
     const data = octx.getImageData(0, 0, cols, rows).data;
     this.luma = new Float32Array(cols * rows);
     for (let i = 0; i < cols * rows; i++) {
@@ -166,9 +170,15 @@ export class DitherImage {
       this.luma[i] = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
     }
     // auto-levels: stretch the tonal range so dark or flat photos still dither with detail
-    const sorted = Float32Array.from(this.luma).sort();
-    const lo = sorted[Math.floor(sorted.length * 0.02)];
-    const hi = sorted[Math.floor(sorted.length * 0.98)];
+    const bins = new Uint32Array(1025);
+    this.luma.forEach((l) => bins[(l * 1024) | 0]++);
+    const level = (share) => {
+      let i = 0;
+      for (let n = this.luma.length * share; (n -= bins[i]) > 0; ) i++;
+      return i / 1024;
+    };
+    const lo = level(0.02);
+    const hi = level(0.98);
     const span = Math.max(0.05, hi - lo);
     for (let i = 0; i < this.luma.length; i++) {
       this.luma[i] = Math.min(1, Math.max(0, (this.luma[i] - lo) / span));
@@ -186,24 +196,27 @@ export class DitherImage {
     this.amount = amount;
     // the real image fades in over the last stretch, in steps so it feels digital
     const imgOpacity = Math.max(0, Math.min(1, (amount - 0.7) / 0.3));
-    this.img.style.opacity = String(Math.round(imgOpacity * 5) / 5);
+    const opacity = String(Math.round(imgOpacity * 5) / 5);
+    if (this.img.style.opacity !== opacity) this.img.style.opacity = opacity;
     if (!this.ready) return;
     if (!force && Math.abs(prev - amount) < 0.01) return;
-    const ctx = this.canvas.getContext('2d');
-    const { cols, rows, cell, luma } = this;
-    ctx.fillStyle = this.paper;
-    ctx.fillRect(0, 0, this.w, this.h);
-    ctx.fillStyle = this.ink;
+    if (!force && opacity === '1' && this.covered) return; // the real image hides every pixel
+    this.covered = opacity === '1';
+    const { cols, rows, luma, grid, ink, paper } = this;
+    grid.size(cols, rows);
+    const { px } = grid;
     // coarse to fine: pixel size shrinks as it develops
     const step = amount < 0.35 ? 2 : 1;
     // contrast pushes toward pure 1-bit early on
     const contrast = 1.8 - amount * 0.8;
-    for (let j = 0; j < rows; j += step) {
-      for (let i = 0; i < cols; i += step) {
-        const l = luma[j * cols + i];
-        const dark = Math.min(1, Math.max(0, (1 - l - 0.5) * contrast + 0.5));
-        if (dark > threshold(i / step, j / step)) ctx.fillRect(i * cell, j * cell, cell * step, cell * step);
+    for (let j = 0; j < rows; j++) {
+      const row = (j - (j % step)) * cols;
+      const level = ((j / step) & 3) * 4;
+      for (let i = 0; i < cols; i++) {
+        const dark = (0.5 - luma[row + i - (i % step)]) * contrast + 0.5;
+        px[j * cols + i] = dark > LEVEL[level + ((i / step) & 3)] ? ink : paper;
       }
     }
+    grid.show();
   }
 }

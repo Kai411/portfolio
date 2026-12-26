@@ -2,6 +2,9 @@
 // Each tile is a grid of monospace cells; a scene function returns a brightness
 // (0..1) and a highlight flag for every cell, and that picks a glyph from a density
 // ramp and a colour from a four-step palette. One rAF loop drives every visible tile.
+//
+// The loop runs in a worker (ascii-worker.js) where the browser has OffscreenCanvas, so the
+// page scrolls freely while the scenes play. Elsewhere the same code runs on the page.
 
 const RAMP = ' .:-~+=ox08%@';
 const EXTRA = '|/\\_,*o()XVvl#';
@@ -301,23 +304,41 @@ function rain(u, v, t, e, aspect, out) {
 export const SCENES = { trees: sakura, meadow, city, rain };
 
 // ---------- glyph atlas ----------
-function buildAtlas(font, cw, ch, dpr, colors) {
-  const atlas = document.createElement('canvas');
-  atlas.width = Math.ceil(cw * GLYPHS.length * dpr);
-  atlas.height = Math.ceil(ch * colors.length * dpr);
-  const ctx = atlas.getContext('2d');
-  ctx.scale(dpr, dpr);
-  ctx.font = font;
+// Every glyph in every colour, as plain pixels: one block of gw x gh per glyph.
+function buildAtlas(size, cw, ch, dpr, colors) {
+  const gw = Math.ceil(cw * dpr), gh = Math.ceil(ch * dpr);
+  const canvas = document.createElement('canvas');
+  canvas.width = gw;
+  canvas.height = gh * GLYPHS.length * colors.length;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  ctx.font = `500 ${size * dpr}px "IBM Plex Mono", ui-monospace, monospace`;
   ctx.textBaseline = 'middle';
   ctx.textAlign = 'center';
-  colors.forEach((c, row) => {
+  colors.forEach((c, k) => {
     ctx.fillStyle = c;
-    for (let i = 1; i < GLYPHS.length; i++) ctx.fillText(GLYPHS[i], i * cw + cw / 2, row * ch + ch / 2);
+    for (let i = 1; i < GLYPHS.length; i++) ctx.fillText(GLYPHS[i], gw / 2, (k * GLYPHS.length + i + 0.5) * gh);
   });
-  return atlas;
+  return { gw, gh, px: new Uint32Array(ctx.getImageData(0, 0, canvas.width, canvas.height).data.buffer) };
+}
+
+// Everything a tile needs to know about its size and its letters.
+function measure(w, h, colors) {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const size = 7;
+  let cw = size * 0.62;
+  const ch = size * 1.05;
+  // cap the grid so phones and huge screens cost the same
+  const maxCols = window.innerWidth < 720 ? 80 : 120;
+  let cols = Math.floor(w / cw);
+  if (cols > maxCols) { cw = w / maxCols; cols = maxCols; }
+  cols = Math.max(1, cols);
+  const rows = Math.max(1, Math.floor(h / ch));
+  return { w: Math.round(w * dpr), h: Math.round(h * dpr), cols, rows, sw: cw * dpr, sh: ch * dpr, atlas: buildAtlas(size, cw, ch, dpr, colors) };
 }
 
 // ---------- tile ----------
+const GLYPH_AT = Object.fromEntries([...GLYPHS].map((g, i) => [g, i]));
+
 class AsciiTile {
   constructor(canvas, scene) {
     this.canvas = canvas;
@@ -327,38 +348,41 @@ class AsciiTile {
     this.target = 1;
     this.visible = false;
     this.out = { b: 0, hl: false, g: null, c: -1 };
-    this.resize();
   }
 
-  resize() {
-    const rect = this.canvas.getBoundingClientRect();
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const narrow = window.innerWidth < 720;
-    const size = 7;
-    this.cw = size * 0.62;
-    this.ch = size * 1.05;
-    // cap the grid so phones and huge screens cost the same
-    const maxCols = narrow ? 80 : 120;
-    let cols = Math.floor(rect.width / this.cw);
-    if (cols > maxCols) { this.cw = rect.width / maxCols; cols = maxCols; }
-    this.cols = Math.max(1, cols);
-    this.rows = Math.max(1, Math.floor(rect.height / this.ch));
-    this.w = rect.width; this.h = rect.height;
-    this.canvas.width = Math.round(rect.width * dpr);
-    this.canvas.height = Math.round(rect.height * dpr);
-    this.dpr = dpr;
-    this.atlas = buildAtlas(`500 ${size}px "IBM Plex Mono", ui-monospace, monospace`, this.cw, this.ch, dpr, this.scene.palette || COLORS);
+  resize(size) {
+    Object.assign(this, size);
+    this.canvas.width = this.w;
+    this.canvas.height = this.h;
+    this.image = this.ctx.createImageData(this.w, this.h);
+    this.px = new Uint32Array(this.image.data.buffer);
+    const ox = (this.w - this.cols * this.sw) / 2, oy = (this.h - this.rows * this.sh) / 2;
+    this.xs = Array.from({ length: this.cols }, (_, i) => Math.round(ox + i * this.sw));
+    this.ys = Array.from({ length: this.rows }, (_, j) => Math.round(oy + j * this.sh));
+  }
+
+  // Copies one glyph into the frame. A glyph that replaces another clears its cell first.
+  glyph(i, j, g, color, clear) {
+    const { px, w, h, atlas: { gw, gh, px: from } } = this;
+    const x0 = Math.max(0, this.xs[i]), y0 = Math.max(0, this.ys[j]);
+    const cols = Math.min(gw, w - x0), rows = Math.min(gh, h - y0);
+    let a = (color * GLYPHS.length + g) * gw * gh;
+    let b = y0 * w + x0;
+    for (let y = 0; y < rows; y++, a += gw, b += w) {
+      for (let x = 0; x < cols; x++) {
+        const v = from[a + x];
+        if (v || clear) px[b + x] = v;
+      }
+    }
   }
 
   draw(t) {
+    if (!this.px) return;
     this.energy += (this.target - this.energy) * 0.06;
-    const { ctx, cols, rows, cw, ch, dpr, out, atlas } = this;
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
-    const aspect = (cols * cw) / (rows * ch);
-    const sw = cw * dpr, shh = ch * dpr;
+    const { cols, rows, out } = this;
+    this.px.fill(0);
+    const aspect = (cols * this.sw) / (rows * this.sh);
     G.x = cols / aspect; G.y = rows;
-    const ox = (this.w - cols * cw) / 2 * dpr, oy = (this.h - rows * ch) / 2 * dpr;
     const last = RAMP.length - 1;
     for (let j = 0; j < rows; j++) {
       const v = (j + 0.5) / rows;
@@ -368,22 +392,50 @@ class AsciiTile {
         this.scene(u, v, t, this.energy, aspect, out);
         const b = clamp01(out.b);
         if (b < 0.04) continue;
-        const gi = out.g ? GLYPHS.indexOf(out.g) : Math.round(b * last);
-        if (gi <= 0) continue;
-        const color = out.c >= 0 ? out.c : out.hl ? 3 : b > 0.62 ? 2 : b > 0.26 ? 1 : 0;
-        ctx.drawImage(atlas, gi * sw, color * shh, sw, shh, ox + i * sw, oy + j * shh, sw, shh);
+        const g = out.g ? GLYPH_AT[out.g] : Math.round(b * last);
+        if (!g) continue;
+        this.glyph(i, j, g, out.c >= 0 ? out.c : out.hl ? 3 : b > 0.62 ? 2 : b > 0.26 ? 1 : 0, false);
       }
     }
     if (this.scene.overlay) {
       this.scene.overlay(t, this.energy, aspect, (u, v, g, c) => {
         const i = Math.floor((u / aspect) * cols), j = Math.floor(v * rows);
         if (i < 0 || i >= cols || j < 0 || j >= rows) return;
-        const x = ox + i * sw, y = oy + j * shh;
-        ctx.clearRect(x, y, sw, shh);
-        ctx.drawImage(atlas, GLYPHS.indexOf(g) * sw, c * shh, sw, shh, x, y, sw, shh);
+        this.glyph(i, j, GLYPH_AT[g], c, true);
       });
     }
+    this.ctx.putImageData(this.image, 0, 0);
   }
+}
+
+// ---------- player ----------
+// Owns the tiles and the loop. It only ever hears from the page through messages, wherever it runs.
+export function createPlayer() {
+  const tiles = [];
+  const still = 4.2; // a moment with a gust in progress
+  const start = performance.now();
+  let raf = 0, lastFrame = 0;
+
+  const loop = (now) => {
+    raf = requestAnimationFrame(loop);
+    if (now - lastFrame < 1000 / FPS - 4) return; // a little early is on time
+    lastFrame = now;
+    const t = (now - start) / 1000 + still;
+    tiles.forEach((tile) => { if (tile.visible) tile.draw(t); });
+  };
+
+  const on = {
+    add: ({ canvas, scene }) => tiles.push(new AsciiTile(canvas, scene)),
+    size: ({ i, size }) => { tiles[i].resize(size); tiles[i].draw(still); },
+    wind: ({ i, target }) => { tiles[i].target = target; },
+    visible: ({ i, visible }) => {
+      tiles[i].visible = visible;
+      const any = tiles.some((tile) => tile.visible);
+      if (any && !raf) raf = requestAnimationFrame(loop);
+      if (!any && raf) { cancelAnimationFrame(raf); raf = 0; }
+    },
+  };
+  return (message) => on[message.type](message);
 }
 
 /**
@@ -391,60 +443,58 @@ class AsciiTile {
  * Tiles only animate while on screen; with reduced motion each draws one still frame.
  */
 export function initAsciiTiles(root, { reduced }) {
-  const tiles = [...root.querySelectorAll('canvas[data-ascii]')].map((c) => new AsciiTile(c, c.dataset.ascii));
-  if (!tiles.length) return;
-  const still = 4.2; // a moment with a gust in progress
+  const canvases = [...root.querySelectorAll('canvas[data-ascii]')];
+  if (!canvases.length) return;
 
-  const drawStill = () => tiles.forEach((tile) => tile.draw(still));
+  const offscreen = 'transferControlToOffscreen' in canvases[0] && 'OffscreenCanvas' in window;
+  let send;
+  if (offscreen) {
+    const worker = new Worker(new URL('./ascii-worker.js', import.meta.url), { type: 'module' });
+    send = (message, transfer) => worker.postMessage(message, transfer);
+  } else send = createPlayer();
 
-  let raf = 0, lastFrame = 0;
-  const start = performance.now();
-  const loop = (now) => {
-    raf = requestAnimationFrame(loop);
-    if (now - lastFrame < 1000 / FPS) return;
-    lastFrame = now;
-    const t = (now - start) / 1000 + still;
-    tiles.forEach((tile) => { if (tile.visible) tile.draw(t); });
-  };
-  const sync = () => {
-    const any = tiles.some((tile) => tile.visible);
-    if (any && !raf) raf = requestAnimationFrame(loop);
-    if (!any && raf) { cancelAnimationFrame(raf); raf = 0; }
-  };
+  canvases.forEach((c) => {
+    const canvas = offscreen ? c.transferControlToOffscreen() : c;
+    send({ type: 'add', canvas, scene: c.dataset.ascii }, [canvas]);
+  });
 
-  const io = new IntersectionObserver((entries) => {
-    entries.forEach((en) => {
-      const tile = tiles.find((x) => x.canvas === en.target);
-      tile.visible = en.isIntersecting;
-    });
-    if (!reduced) sync();
-  }, { rootMargin: '80px' });
-  tiles.forEach((tile) => io.observe(tile.canvas));
+  if (!reduced) {
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((en) => send({ type: 'visible', i: canvases.indexOf(en.target), visible: en.isIntersecting }));
+    }, { rootMargin: '80px' });
+    canvases.forEach((c) => io.observe(c));
+  }
 
   // hovering or focusing a tile whips the wind up
-  tiles.forEach((tile) => {
-    const card = tile.canvas.closest('.service') || tile.canvas;
-    const up = () => { tile.target = 2.2; };
-    const down = () => { tile.target = 1; };
+  canvases.forEach((c, i) => {
+    const card = c.closest('.service') || c;
+    const up = () => send({ type: 'wind', i, target: 2.2 });
+    const down = () => send({ type: 'wind', i, target: 1 });
     card.addEventListener('pointerenter', up);
     card.addEventListener('pointerleave', down);
     card.addEventListener('focusin', up);
     card.addEventListener('focusout', down);
   });
 
-  let rt = 0;
-  const ro = new ResizeObserver(() => {
-    clearTimeout(rt);
-    rt = setTimeout(() => {
-      tiles.forEach((tile) => tile.resize());
-      if (reduced) drawStill();
-    }, 120);
-  });
-  tiles.forEach((tile) => ro.observe(tile.canvas));
+  const resize = (c) => {
+    const { width, height } = c.getBoundingClientRect();
+    const size = measure(width, height, (SCENES[c.dataset.ascii] || meadow).palette || COLORS);
+    send({ type: 'size', i: canvases.indexOf(c), size });
+  };
 
-  document.fonts.ready.then(() => {
-    tiles.forEach((tile) => tile.resize());
-    drawStill();
+  // The letters are drawn once, in the real font, so wait for it.
+  document.fonts.load('500 7px "IBM Plex Mono"').catch(() => {}).then(() => {
+    const timers = new Map();
+    const ro = new ResizeObserver((entries) => entries.forEach(({ target }) => {
+      if (!timers.has(target)) {
+        // The first time, one tile at a time, whenever the page has nothing else to do.
+        timers.set(target, 0);
+        (window.requestIdleCallback || setTimeout)(() => resize(target), { timeout: 1500 });
+        return;
+      }
+      clearTimeout(timers.get(target));
+      timers.set(target, setTimeout(() => resize(target), 120));
+    }));
+    canvases.forEach((c) => ro.observe(c));
   });
-  drawStill();
 }

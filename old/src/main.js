@@ -1,6 +1,5 @@
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { ScrollSmoother } from 'gsap/ScrollSmoother';
 import { SplitText } from 'gsap/SplitText';
 import { ScrambleTextPlugin } from 'gsap/ScrambleTextPlugin';
 import { DitherDatabase, DitherImage } from './dither.js';
@@ -8,7 +7,7 @@ import { initShowcase } from './showcase.js';
 import { initAsciiTiles } from './ascii.js';
 import { projects } from './projects.js';
 
-gsap.registerPlugin(ScrollTrigger, ScrollSmoother, SplitText, ScrambleTextPlugin);
+gsap.registerPlugin(ScrollTrigger, SplitText, ScrambleTextPlugin);
 
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const finePointer = window.matchMedia('(pointer: fine)').matches;
@@ -18,6 +17,9 @@ document.querySelectorAll('[data-year]').forEach((el) => { el.textContent = Stri
 // ---------- Smooth scrolling (desktop, motion allowed) ----------
 let smoother = null;
 if (!reduced && finePointer) {
+  // Phones never use it, so they do not load it.
+  const { ScrollSmoother } = await import('gsap/ScrollSmoother');
+  gsap.registerPlugin(ScrollSmoother);
   smoother = ScrollSmoother.create({
     wrapper: '#smooth-wrapper',
     content: '#smooth-content',
@@ -64,27 +66,12 @@ function scramble(el, text) {
 const dbCanvas = document.querySelector('.db-canvas');
 const db = new DitherDatabase(dbCanvas);
 
-// ---------- Showcase ----------
-initShowcase(document.querySelector('#work'), projects, { reduced, scramble });
-
-// ---------- Services: animated ASCII scenes ----------
-initAsciiTiles(document.querySelector('#services'), { reduced });
-
-// ---------- About portrait develops from dither ----------
-const portraitImg = document.querySelector('[data-dither-img]');
-const portraitCanvas = document.createElement('canvas');
-portraitCanvas.setAttribute('aria-hidden', 'true');
-portraitImg.before(portraitCanvas);
-portraitImg.style.position = 'absolute';
-portraitImg.style.zIndex = '1';
-const portrait = new DitherImage(portraitImg, portraitCanvas, { cell: 4 });
-
-if (reduced) {
-  db.set({ resolve: 1, gap: 18, light: -0.2, cell: 3 });
-  portrait.render(1);
-} else {
+if (!reduced) {
   // ---------- Load sequence ----------
   const intro = gsap.timeline({ defaults: { ease: 'power3.out' } });
+  // On a slow connection the text is on screen before this script. Then it stays, instead of vanishing to fade in.
+  const painted = performance.getEntriesByName('first-contentful-paint')[0];
+  const seen = painted && performance.now() - painted.startTime > 100;
   db.set({ resolve: 0, cell: 12 });
   intro
     .to(db.params, {
@@ -99,10 +86,35 @@ if (reduced) {
       ease: 'steps(3)',
       onUpdate: () => db.request(),
     }, 0.1)
-    .from('.wordmark-text', { yPercent: 105, duration: 1.2, ease: 'expo.out' }, 0.5)
-    .from('[data-hero-fade]', { opacity: 0, y: 16, duration: 0.8, stagger: 0.1 }, 0.9)
+    .from(seen ? [] : '.wordmark-text', { yPercent: 105, duration: 1.2, ease: 'expo.out' }, 0.5)
+    .from(seen ? [] : '[data-hero-fade]', { opacity: 0, y: 16, duration: 0.8, stagger: 0.1 }, 0.9)
     .from('.reg, .fig-label', { opacity: 0, duration: 0.4, stagger: 0.08, ease: 'steps(2)' }, 1.2);
+}
 
+// Lets the browser paint and answer a touch between two pieces of set-up.
+const breathe = () => new Promise((done) => setTimeout(done));
+
+// ---------- Showcase ----------
+await breathe();
+initShowcase(document.querySelector('#work'), projects, { reduced, scramble });
+
+// ---------- Services: animated ASCII scenes ----------
+initAsciiTiles(document.querySelector('#services'), { reduced });
+
+await breathe();
+// ---------- About portrait develops from dither ----------
+const portraitImg = document.querySelector('[data-dither-img]');
+const portraitCanvas = document.createElement('canvas');
+portraitCanvas.setAttribute('aria-hidden', 'true');
+portraitImg.before(portraitCanvas);
+portraitImg.style.position = 'absolute';
+portraitImg.style.zIndex = '1';
+const portrait = new DitherImage(portraitImg, portraitCanvas, { cell: 4 });
+
+if (reduced) {
+  db.set({ resolve: 1, gap: 18, light: -0.2, cell: 3 });
+  portrait.render(1);
+} else {
   // ---------- Hero scroll: the database splits and the light turns ----------
   gsap.timeline({
     scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: 0.6 },
@@ -124,10 +136,12 @@ if (reduced) {
   });
 
   // ---------- Intro: lines light up as you read ----------
-  document.fonts.ready.then(() => {
+  // Lines and scroll positions are measured, so wait until the real fonts are in.
+  const fonts = ['400 16px "IBM Plex Mono"', '500 16px "IBM Plex Mono"', '400 16px Archivo'].map((f) => document.fonts.load(f));
+  Promise.allSettled(fonts).then(() => {
     document.querySelectorAll('[data-lines]').forEach((el) => {
-      const split = SplitText.create(el, { type: 'lines', linesClass: 'line' });
-      gsap.fromTo(split.lines, { opacity: 0.18 }, {
+      const split = SplitText.create(el, { type: 'lines', linesClass: 'line', aria: 'none' });
+      gsap.fromTo(split.lines, { opacity: 0.5 }, {
         opacity: 1,
         stagger: 0.4,
         ease: 'none',
@@ -139,6 +153,7 @@ if (reduced) {
       SplitText.create(el, {
         type: 'lines',
         mask: 'lines',
+        aria: 'none',
         autoSplit: true,
         onSplit: (self) => gsap.from(self.lines, {
           yPercent: 110,
@@ -181,4 +196,5 @@ if (reduced) {
   });
 }
 
-window.addEventListener('load', () => ScrollTrigger.refresh());
+if (document.readyState === 'complete') ScrollTrigger.refresh();
+else window.addEventListener('load', () => ScrollTrigger.refresh());

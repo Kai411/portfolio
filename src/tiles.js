@@ -1,4 +1,5 @@
 import { projects } from './projects.js';
+import { Article } from './article.js';
 
 /* Ten flat tiles. One sheet that never leaves the screen: every section is the same tiles in a new plan. */
 const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)),
@@ -15,6 +16,7 @@ const P = '#F2F3F5',
   B = '#2A1FC2',
   G = '#D3D7DF',
   M = '#E2E5EA';
+const RGB = Object.fromEntries([P, K, B, G, M].map((c) => [c, hex(c)]));
 // The tiles that carry a project, in order, and the tiles that carry a service.
 const WORK = [2, 3, 5, 6, 7, 8].slice(0, projects.length);
 const SERV = [1, 4, 5, 9];
@@ -35,10 +37,14 @@ const FIRST = 2;
 const LAST = FIRST + N - 1;
 const SERVICES = LAST + 1;
 const ARCH = LAST + 2;
-const PROCESS = LAST + 3;
-const ABOUT = LAST + 4;
-const END = LAST + 5;
-const SCENES = LAST + 6;
+const STORY = LAST + 3;
+const PROCESS = LAST + 4;
+const ABOUT = LAST + 5;
+const END = LAST + 6;
+const SCENES = LAST + 7;
+// The scenes in the menu, in the order of its links. The article is not one of them.
+const MENU = [FIRST, SERVICES, ARCH, PROCESS, ABOUT];
+const CALM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const GO = {
   top: TOP,
   work: FIRST,
@@ -49,15 +55,19 @@ const GO = {
   contact: END,
 };
 // How long each plan holds, in screens of scroll. Between two plans there is one move.
-const HOLD = [0, 0.25, ...Array(N).fill(0.5), 1.8, 1.5, 1.5, 0.6, 0.15];
-const MOVE = [0, 0.95, ...Array(N - 1).fill(0.6), 0.9, 0.9, 0.9, 0.9, 1];
+const HOLD = [0, 0.25, ...Array(N).fill(0.5), 1.8, 1.5, CALM ? 1.4 : 3.4, 1.5, 0.6, 0.15];
+const MOVE = [0, 0.95, ...Array(N - 1).fill(0.6), 0.9, 0.9, 0.9, 0.9, 0.9, 1];
+
+// Smaller copies of a screenshot, so a phone does not load and decode the desktop one.
+const sources = (p, full) =>
+  p.small ? [...p.small.map((w) => `${p.image.replace(/(\.\w+)$/, `-${w}$1`)} ${w}w`), `${p.image} ${full}w`].join(', ') : '';
 
 function projectTile(p, i) {
   const live = p.url ? `<a class="btn" href="${p.url}" target="_blank" rel="noopener">Open the live site</a>` : '';
   return `<button class="c slim" data-c="slim" type="button" data-go="${FIRST + i}"><span>${p.name}</span></button>
 <div class="c big" data-c="big">
   <h3>${p.name}</h3>
-  <div class="card"><img src="${p.image}" alt="${p.alt}" width="${p.size[0]}" height="${p.size[1]}"></div>
+  <div class="card"><img srcset="${sources(p, p.size[0])}" sizes="(max-width: 759px) calc(100vw - 32px), 56vw" src="${p.image}" alt="${p.alt}" width="${p.size[0]}" height="${p.size[1]}" decoding="async" fetchpriority="low"></div>
   <div class="base"><p>${p.line}</p><div class="res"><b>${p.year}</b><small>${p.type}</small></div><button type="button" class="btn" data-do="open">See details</button></div>
   <div class="more">
     <div><h4>The job</h4><p>${p.job}</p></div>
@@ -75,6 +85,11 @@ const rest = (r) => {
   });
 };
 
+// Sets a style on a tile only when it differs from what the tile already has.
+const put = (T, k, v) => {
+  if (T.css[k] !== v) T.el.style[k] = T.css[k] = v;
+};
+
 class TenTiles {
   constructor(el) {
     this.root = { current: el };
@@ -89,15 +104,17 @@ class TenTiles {
   mount() {
     const R = this.root.current;
     WORK.forEach((t, i) => this.$(`.t[data-t="${t}"]`).insertAdjacentHTML('beforeend', projectTile(projects[i], i)));
-    this.calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    this.calm = CALM;
     this.sc = this.$('.scroll');
     this.stage = this.$('.stage');
     this.legal = this.$('.legal');
     this.t = this.$$('.t').map((el, i) => ({
       el,
       i,
+      css: {},
       c: Object.fromEntries([...el.children].map((x) => [x.dataset.c, x])),
     }));
+    this.story = new Article(this.$('.story'));
     this.navs = this.$$('.bar nav a');
     this.starts = [0, 0];
     for (let s = 1; s < SCENES - 1; s++) this.starts[s + 1] = this.starts[s] + HOLD[s] + MOVE[s];
@@ -119,13 +136,17 @@ class TenTiles {
     this.fit = () => {
       this.W = R.clientWidth;
       this.H = R.clientHeight;
+      this.still = false;
       this.ph = this.W < 760;
       this.bar = this.ph ? 56 : 60;
       this.h = this.H - this.bar;
       this.$('.run').style.height = this.len * this.H + this.H + 'px';
       this.sizes();
     };
-    this.ro = new ResizeObserver(this.fit);
+    // The article is measured in the real font, so it is set again once that has loaded.
+    Promise.all([500, 600].map((w) => document.fonts.load(`${w} 16px "Host Grotesk"`))).then(this.fit, () => {});
+    // It also reports the size it starts with, which is already set.
+    this.ro = new ResizeObserver(() => (R.clientWidth === this.W && R.clientHeight === this.H) || this.fit());
     this.ro.observe(R);
     this.fit();
     this.on = [
@@ -295,6 +316,24 @@ class TenTiles {
         });
       });
       r[9] = [X, 8, W, 0];
+    } else if (s === STORY) {
+      // One tile takes the whole sheet and pushes the system off the edge.
+      r[0] = [0, 0, 12, 8];
+      r[9] = [0, 8, 12, 0];
+      if (this.leaving) {
+        // Out of sight, the steps of Process line up at the edge they will come in from.
+        const h = (p ? 3.6 : 8) / STEPS.length;
+        STEPS.forEach((t, j) => {
+          r[t] = p ? [0, 9 + j * h, 0, h] : [12, j * h, 0, h];
+        });
+      } else
+        SYSTEM.forEach((row, y) => {
+          const h = 8 / SYSTEM.length;
+          row.forEach((t, x) => {
+            r[t] = p ? [(x * 12) / row.length, 8, 12 / row.length, 0] : [12, y * h, 0, h];
+          });
+        });
+      rest(r);
     } else if (s === PROCESS) {
       r[0] = p ? [0, 0, 12, 3.35] : [0, 0, 5.2, 5.5];
       r[9] = p ? [0, 3.35, 12, 1.05] : [0, 5.5, 5.2, 2.5];
@@ -330,6 +369,7 @@ class TenTiles {
       return [P, on(1, G), G, G, on(4, M), on(5, G), G, G, G, on(9, M)];
     }
     if (s === ARCH) return [K, B, G, M, B, M, G, B, G, K];
+    if (s === STORY) return [P, B, G, M, B, M, G, B, G, K];
     if (s === PROCESS) return [P, M, G, G, M, G, G, G, B, K];
     return s === ABOUT ? [P, G, G, G, G, G, G, G, G, B] : [B, G, G, G, G, G, G, G, G, K];
   }
@@ -357,6 +397,8 @@ class TenTiles {
       set(i, 'end', px(en[i]));
       set(i, 'process', px(bd[i]));
     }
+    set(0, 'story', [this.W, this.h]);
+    this.story.fit(this.W, this.h);
     set(0, 'work', px(wk[0]));
     set(0, 'arch', px(ar[0]));
     WORK.forEach((t) => set(t, 'big', px(wk[2])));
@@ -387,6 +429,14 @@ class TenTiles {
     if (this.openTo && Math.abs(this.sc.scrollTop - this.openY) > this.H * 0.16) this.shut();
     this.open += (this.openTo - this.open) * k(8);
     if (Math.abs(this.open - this.openTo) < 0.002) this.open = this.openTo;
+    // Nothing has moved since the last frame, so the sheet is already right.
+    const state = [this.y, this.intro, this.open, this.who, this.flip].join();
+    if (this.still && state === this.last) {
+      if (this.pos < 1.4) this.pieces(dt);
+      return;
+    }
+    this.last = state;
+    this.still = true;
     const at = this.where(this.y),
       { W, h, ph } = this;
     let s = at.s,
@@ -399,7 +449,8 @@ class TenTiles {
           : 0;
     this.grow = s === ARCH ? JOIN.length * clamp((at.hold - 0.12) / 0.76) : s > ARCH ? JOIN.length : 0;
     this.gen =
-      s > PROCESS ? 1 : s === PROCESS ? Math.min(1, 0.12 + at.hold * 1.35) : s === ARCH ? 0.12 * smooth(0.6, 1, q) : 0;
+      s > PROCESS ? 1 : s === PROCESS ? Math.min(1, 0.12 + at.hold * 1.35) : s === STORY ? 0.12 * smooth(0.6, 1, q) : 0;
+    this.leaving = s === STORY;
     const leave = clamp((this.intro - 0.38) / 0.62);
     if (this.intro < 1) {
       s = 0;
@@ -429,22 +480,21 @@ class TenTiles {
       const x0 = Math.round(l * W),
         y0 = Math.round(tp * h),
         w = Math.max(0, Math.round(rr * W) - x0),
-        hh = Math.max(0, Math.round(b * h) - y0),
-        st = T.el.style;
-      st.transform = `translate3d(${x0}px,${y0}px,0)`;
-      st.width = w + 'px';
-      st.height = hh + 'px';
-      st.visibility = w && hh ? 'visible' : 'hidden';
-      st.zIndex = o ? 3 : 1;
-      const a = hex(cx[i]),
-        z = hex(cy[i]);
+        hh = Math.max(0, Math.round(b * h) - y0);
+      put(T, 'transform', `translate3d(${x0}px,${y0}px,0)`);
+      put(T, 'width', w + 'px');
+      put(T, 'height', hh + 'px');
+      put(T, 'visibility', w && hh ? 'visible' : 'hidden');
+      put(T, 'zIndex', o ? 3 : 1);
+      const a = RGB[cx[i]],
+        z = RGB[cy[i]];
       if (s === SERVICES && !q) {
-        T.col = (T.col || a).map((v, j) => mix(v, a[j], k(9)));
-        st.backgroundColor = `rgb(${T.col.map(Math.round)})`;
+        T.col = (T.col || a).map((v, j) => (Math.abs(a[j] - v) < 0.5 ? a[j] : mix(v, a[j], k(9))));
+        if (T.col.some((v, j) => v !== a[j])) this.still = false; // the colour is still on its way
       } else {
         T.col = a.map((v, j) => mix(v, z[j], e));
-        st.backgroundColor = `rgb(${T.col.map(Math.round)})`;
       }
+      put(T, 'backgroundColor', `rgb(${T.col.map(Math.round)})`);
       const dk = T.col[0] * 0.3 + T.col[1] * 0.6 + T.col[2] * 0.1 < 120;
       if (dk !== T.dk) {
         T.dk = dk;
@@ -452,11 +502,15 @@ class TenTiles {
       }
       this.fill(T, i, pos, wk, o);
     });
+    if (Math.abs(pos - STORY) < 0.3) {
+      const into = s < STORY ? 0 : s > STORY ? 1 : at.hold;
+      if (!this.story.draw(clamp((into - 0.03) / 0.61), smooth(0.76, 0.93, into), this.calm)) this.still = false;
+    }
     const end = smooth(END - 0.45, END, pos),
       live = pos < 1.4 && this.vis;
     this.show(this.legal, end);
     if (live) this.pieces(dt);
-    const nv = pos < FIRST - 0.4 || pos > END - 0.5 ? -1 : Math.max(0, Math.floor(pos + 0.4) - LAST);
+    const nv = pos < FIRST - 0.4 || pos > END - 0.5 ? -1 : MENU.indexOf(Math.max(FIRST, Math.floor(pos + 0.4)) <= LAST ? FIRST : Math.floor(pos + 0.4));
     if (nv !== this.nv) {
       this.nv = nv;
       this.navs.forEach((a, i) => a.toggleAttribute('data-on', i === nv));
@@ -476,6 +530,7 @@ class TenTiles {
       ['hero', TOP],
       ['serv', SERVICES],
       ['arch', ARCH],
+      ['story', STORY],
       ['process', PROCESS],
       ['about', ABOUT],
       ['end', END],
@@ -495,7 +550,6 @@ class TenTiles {
         const W = this.W,
           bw = parseFloat(c.big.style.width),
           bh = parseFloat(c.big.style.height);
-        c.big.style.width = bw + 'px';
         if (o || T.o) {
           const gw = mix(0, W - T.bw, o),
             gh = mix(0, this.h - T.bh, o);

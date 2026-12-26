@@ -7,9 +7,7 @@
   <meta name="description" content="Kai builds web apps from the database up: interface, architecture and data, designed as one thing.">
   <meta name="theme-color" content="#F2F3F5">
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400;500;600;700&amp;display=swap">
+  <link rel="preload" href="./src/fonts/host-grotesk.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="./src/styles.css">
 </head>
 <body>
@@ -42,6 +40,31 @@
           <h2>Architecture that can grow.</h2>
           <div class="low"><p>I plan systems to grow without a rewrite. The core stays put, and each new part slots in beside it.</p><small>Example system</small></div>
         </div>
+        <div class="c story" data-c="story">
+          <canvas aria-hidden="true"></canvas>
+          <h2>Every app <br class="slimline">starts <br class="wideline">as <br class="slimline">a sentence.</h2>
+          <!-- The article around the line. Paragraphs marked data-more are left out on small screens. -->
+          <div class="copy">
+            <p>Before there is a screen, a table or a line of code, somebody says what they need. We want guests to reply without calling us. I want to see which jobs are late. My customers should be able to book at midnight. Every app starts as a sentence like that, and the work is to keep it true all the way to launch.</p>
+            <p data-more>It helps to write the sentence down exactly as it was said. People describe a problem more honestly the first time, before anyone has suggested a dashboard. Later, when the list of features has grown long, that first sentence is what you hold each one up against.</p>
+            <h3>Find the nouns</h3>
+            <p>Read the sentence again and underline the nouns. Guest. Reply. Table. Job. Booking. Those are the things the app has to remember, and they become the database. A guest has a name and a reply. A table has a number of seats. A guest sits at one table, and a table holds many guests.</p>
+            <p data-more>Drawing those lines takes an afternoon and a sheet of paper. Moving them a year later, with real records on both sides, takes much longer. So it pays to ask the dull questions early. Can one guest bring another? Can a booking change hands? What happens to a reply when the event is cancelled?</p>
+            <p data-more>Good names matter here too. If the client says guest and the code says user, someone will have to translate in every meeting. Use the word people already use, and the database reads like the business it belongs to.</p>
+            <h3>Then the verbs</h3>
+            <p>The verbs are what people do. Invite, reply, move, cancel, pay. Each one becomes a small promise the backend has to keep, even when two people press the same button in the same second. Rules live here: who may see the list, who may change it, and what must never happen twice.</p>
+            <p data-more>A rule that lives only on the screen is a suggestion. Someone will open two tabs, lose their signal halfway, or find the old link in an email. The backend checks every request as if it had never met the person before, and answers in a way the screen can explain.</p>
+            <h3>Draw the screens last</h3>
+            <p>By now the screens have something to say. A form asks only for what the database needs. A list shows what people came to check, in the order they check it. When the structure is right, the interface can stay quiet, because it has nothing to hide.</p>
+            <p data-more>Start with the screen used most often, on the smallest phone it will be used on. Fill it with real names, including the very long ones. Then draw it empty, loading, and wrong, since those are the states people meet on their first day.</p>
+            <p data-more>Clear comes first and memorable comes second. A person who finds the button without thinking will forgive a plain page. A person who cannot find it will not stay to admire the typeface.</p>
+            <h3 data-more>Build one thin slice</h3>
+            <p data-more>Pick one path and build it from end to end. One guest opens one invitation, sends one reply, and one host sees it arrive. It is a small thing to show, but it passes through every layer, so it proves that the layers fit. Everything after that is widening a road that already goes somewhere.</p>
+            <p data-more>Show it early. A working slice gets better answers than a finished drawing, because people can press it. They will tell you what is missing, and just as often they will tell you what they no longer need.</p>
+            <h3>Leave room to grow</h3>
+            <p>An app is not finished on launch day. It is finally being used. New requests arrive, each one a sentence of its own, and a sound structure lets them slot in beside what is already there. The core stays put. The app keeps growing, and the first sentence still holds.</p>
+          </div>
+        </div>
         <div class="c process" data-c="process">
           <h2>How I work.</h2>
           <div class="low"><p>Most web products break where design, code and data meet. I do all three, so nothing gets lost in the handoff.</p></div>
@@ -57,7 +80,7 @@
         <div class="c hero" data-c="hero"><p>I’m Kai, a web developer in Kuala Lumpur. I design the interface, the architecture and the data as one thing.</p></div>
         <div class="c serv" data-c="serv"><h3>Web apps</h3><p>Products people sign in to and use every day.</p><div class="art app" aria-hidden="true"><div><i></i><i></i><i></i></div></div></div>
         <div class="c arch" data-c="arch"><span>Interface</span><small>What people see</small></div>
-        <div class="c about face" data-c="about"><img src="./portrait.webp" alt="Kai standing at a desk at night, sketching in a notebook beside a laptop" width="880" height="1100"></div>
+        <div class="c about face" data-c="about"><img src="./portrait.webp" alt="Kai standing at a desk at night, sketching in a notebook beside a laptop" width="880" height="1100" decoding="async" fetchpriority="low"></div>
         <div class="c end" data-c="end">
           <p>Tell me what it is and when you need it. I’ll reply with how I’d approach it.</p>
           <div class="ways"><a class="mail" href="mailto:kai4112000@gmail.com">kai4112000@gmail.com</a><a class="mail" href="https://www.linkedin.com/in/seow-kai-sheng-31a02b21b/" target="_blank" rel="noopener">LinkedIn</a></div>

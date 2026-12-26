@@ -4,6 +4,9 @@ import { DitherImage } from './dither.js';
 
 gsap.registerPlugin(Draggable);
 
+// Smaller copies of a screenshot, so a phone does not load and decode the desktop one.
+const sources = (p) =>
+  p.small ? [...p.small.map((w) => `${p.image.replace(/(\.\w+)$/, `-${w}$1`)} ${w}w`), `${p.image} 1600w`].join(', ') : '';
 const pad = (n) => String(n).padStart(2, '0');
 
 /**
@@ -30,7 +33,7 @@ export function initShowcase(root, projects, { reduced = false, scramble = null 
     card.setAttribute('aria-roledescription', 'slide');
     card.setAttribute('aria-label', `${p.name}, ${i + 1} of ${n}`);
     card.innerHTML = `
-      <img src="${p.image}" alt="${p.alt || `${p.name} screenshot`}" width="1600" height="1000" draggable="false">
+      <img srcset="${sources(p)}" sizes="(max-width: 720px) 74vw, min(46vw, 640px)" src="${p.image}" alt="${p.alt || `${p.name} screenshot`}" width="1600" height="1000" decoding="async" fetchpriority="low" draggable="false">
       <canvas aria-hidden="true"></canvas>
       ${p.placeholder ? '<span class="tag card-tag">Placeholder</span>' : ''}
     `;
@@ -94,6 +97,7 @@ export function initShowcase(root, projects, { reduced = false, scramble = null 
   }
 
   function select(idx) {
+    const first = current < 0;
     current = idx;
     const p = projects[idx];
     counterCurrent.textContent = pad(idx + 1);
@@ -119,7 +123,8 @@ export function initShowcase(root, projects, { reduced = false, scramble = null 
         link.hidden = true;
       }
     };
-    if (reduced) return update();
+    // The first project is filled in at once: its text sets the page height that scroll positions are measured from.
+    if (reduced || first) return update();
     gsap.timeline()
       .to(details, { opacity: 0, y: 8, duration: 0.15, ease: 'power1.in' })
       .add(update)
