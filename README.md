@@ -7,7 +7,7 @@ Ten flat tiles that never leave the screen. Every section is the same ten tiles 
 ## Stack
 
 - [Vite](https://vite.dev) with plain HTML, CSS and JavaScript, no runtime libraries (GSAP is used only by `/old`)
-- Font: Host Grotesk (Google Fonts)
+- Font: Host Grotesk, served from `src/fonts` (Latin only)
 - Deploys on Netlify from `main` (see `netlify.toml`)
 
 ## Run it
@@ -20,7 +20,7 @@ npm run build    # production build in dist/
 
 ## Content
 
-- **Projects:** `src/projects.js`, up to six. Landscape screenshots (16:10 works best) live in `public/projects/`. Add a `url` to show the live site button, a `result` to lead with a real figure instead of the year, and a `status` for work that is not live yet. The scroll length adjusts to the number of projects.
+- **Projects:** `src/projects.js`, up to six. Landscape screenshots (16:10 works best) live in `public/projects/`. For phones, save copies 800 and 1200 pixels wide beside each one (`name-800.webp`, `name-1200.webp`) and list the widths in `small`. Add a `url` to show the live site button, a `result` to lead with a real figure instead of the year, and a `status` for work that is not live yet. The scroll length adjusts to the number of projects.
 - **Everything else:** `index.html`. Each `.t` is one tile; each `.c` inside it is what that tile shows in one section.
 - **Article:** the zoom-out section between Architecture and Process. Its line and text are in `index.html` (`.story`), and `src/article.js` sets them. The type size adjusts to the length; paragraphs marked `data-more` are left out on small screens.
 - **Portrait:** `public/portrait.webp` (4:5).
@@ -43,3 +43,14 @@ With reduced motion turned on, the tiles follow the scroll directly, nothing pla
 ## The original design
 
 The first version of the site (dither, GSAP and ASCII scenes) is kept at `/old`. It lives in `old/` with its own copy of the projects and text, so edits to the current site do not change it. It shares the screenshots and portrait in `public/`, and it is the only page that uses GSAP.
+
+## Speed
+
+Two scripts time the built site as a mid-range phone (`npm run build` first):
+
+```bash
+node perf/frames.mjs dist               # frame times while scrolling, 4x slower CPU (add --page /old/)
+perf/lighthouse.sh http://localhost:4173/  # Lighthouse mobile, median of 5, with npm run preview running
+```
+
+`frames.mjs` needs [Playwright](https://playwright.dev) with Chromium.

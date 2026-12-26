@@ -1,7 +1,7 @@
 /* Latin only, served from here. */
 @font-face {
   font-family: 'Archivo';
-  font-weight: 500 600;
+  font-weight: 400 600;
   font-display: swap;
   src: url('./fonts/archivo.woff2') format('woff2');
   unicode-range:
