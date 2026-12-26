@@ -291,10 +291,6 @@ a.hero span {
 .base .res small {
   display: block;
   margin-top: 8px;
-  text-wrap: balance;
-}
-.base .res small + small {
-  margin-top: 2px;
 }
 .more {
   position: absolute;
@@ -989,24 +985,8 @@ a.end span {
   .base .res b {
     font-size: 38px;
   }
-  .base .res small,
-  .base .res small + small {
+  .base .res small {
     margin: 0;
-  }
-  /* A figure with more than one line of notes: the notes stack beside it. */
-  .base .res.long {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    align-items: center;
-    gap: 0 12px;
-    grid-column: 1/-1;
-  }
-  .base .res.long b {
-    grid-row: 1 / span 2;
-  }
-  .base .res.long small {
-    grid-column: 2;
-    line-height: 1.25;
   }
   .more {
     gap: 14px;
@@ -1105,12 +1085,6 @@ a.end span {
 }
 
 /* Short phones */
-@container (max-width: 759px) and (max-height: 789px) {
-  /* The result needs the room; the same description is under See details. */
-  .base:has(.long) p {
-    display: none;
-  }
-}
 @container (max-width: 759px) and (max-height: 739px) {
   .t[data-t='0'] .serv p {
     display: none;

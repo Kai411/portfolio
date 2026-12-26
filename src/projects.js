@@ -1,8 +1,6 @@
 // Work shown in the project tiles, in order. Up to six.
 // To add a project: drop a landscape screenshot (16:10 works best) in /public/projects and add an entry.
 // `size` is the screenshot's width and height. `url` is optional; the live site button only shows when it is set.
-// `result` is optional: a real figure and what it counts. It takes the place of the year as the big number.
-// `status` is optional: a short note shown under the type, for work that is not live yet.
 // `small` is optional: the widths of smaller copies for phones, saved beside the screenshot as name-800.webp and so on.
 
 export const projects = [
@@ -13,7 +11,6 @@ export const projects = [
     built: 'An internal coordination system with live dashboards on how the work is moving.',
     type: 'Web app',
     year: '2026',
-    result: { figure: '100+', text: 'tasks handled in 60 days, across 17 projects' },
     stack: ['Nuxt', 'Firebase', 'Serverless backend'],
     image: './projects/graphint.webp',
     small: [800, 1200],
@@ -42,7 +39,6 @@ export const projects = [
     built: 'A marketplace with auctions, buyer protection and market data that is processed automatically.',
     type: 'Marketplace',
     year: '2026',
-    status: 'Not launched to the public yet',
     stack: ['Nuxt', 'Firebase', 'Supabase', 'Turso', 'Serverless backend'],
     image: './projects/tcgo.webp',
     small: [800, 1200],
@@ -57,7 +53,6 @@ export const projects = [
     built: 'An animated invitation in four chapters, plus a dashboard for RSVPs, guest pax, table seating and event-day check-in.',
     type: 'E-invitation',
     year: '2026',
-    // Result pending: add `result` here once Kai has the figures.
     stack: ['Vanilla JS', 'GSAP', 'Turso', 'Netlify', 'Google Drive'],
     image: './projects/e-invitation.webp',
     small: [800, 1200],
